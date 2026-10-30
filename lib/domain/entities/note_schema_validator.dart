@@ -186,6 +186,47 @@ class NoteSchemaValidator {
           );
         }
         return ToolListSection(heading: heading, items: sanitizedTools);
+
+      case ItinerarySection s:
+        var rawDays = s.days;
+        if (rawDays.length > 30) {
+          rawDays = rawDays.sublist(0, 30);
+        }
+        final sanitizedDays = <ItineraryDay>[];
+        for (final day in rawDays) {
+          var rawItems = day.items;
+          if (rawItems.length > 30) {
+            rawItems = rawItems.sublist(0, 30);
+          }
+          final sanitizedItems = <ItineraryItem>[];
+          for (final item in rawItems) {
+            final place = stripHtml(item.place);
+            if (place.isEmpty) continue;
+            sanitizedItems.add(
+              ItineraryItem(
+                time: item.time != null ? stripHtml(item.time!) : null,
+                place: place,
+                activity: item.activity != null ? stripHtml(item.activity!) : null,
+                costEstimate: item.costEstimate != null ? stripHtml(item.costEstimate!) : null,
+                notes: item.notes != null ? stripHtml(item.notes!) : null,
+              ),
+            );
+          }
+          sanitizedDays.add(
+            ItineraryDay(
+              label: stripHtml(day.label),
+              title: day.title != null ? stripHtml(day.title!) : null,
+              items: sanitizedItems,
+            ),
+          );
+        }
+        return ItinerarySection(
+          heading: heading,
+          days: sanitizedDays,
+          budgetNote: s.budgetNote != null ? stripHtml(s.budgetNote!) : null,
+          bestTime: s.bestTime != null ? stripHtml(s.bestTime!) : null,
+          tips: s.tips.map(stripHtml).where((t) => t.isNotEmpty).toList(),
+        );
     }
   }
 }

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../core/theme/app_theme.dart';
 import 'router.dart';
 
 class PinchlyApp extends StatelessWidget {
-  const PinchlyApp({super.key});
+  final GoRouter? router;
+
+  const PinchlyApp({super.key, this.router});
 
   @override
   Widget build(BuildContext context) {
@@ -12,7 +15,7 @@ class PinchlyApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
-      routerConfig: appRouter,
+      routerConfig: router ?? appRouter,
       debugShowCheckedModeBanner: false,
     );
   }

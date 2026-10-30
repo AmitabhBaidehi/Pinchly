@@ -103,4 +103,93 @@ void main() {
 
     await db.close();
   });
+
+  testWidgets('NoteDetailScreen renders itinerary section and recipe with null quantity', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repository = NoteRepository(db);
+
+    const travelSchema = NoteSchema(
+      title: 'Weekend in Kyoto',
+      category: NoteCategory.travel,
+      summary: 'Exploring historic Kyoto.',
+      sections: [
+        ItinerarySection(
+          budgetNote: '\$50/day',
+          days: [
+            ItineraryDay(
+              label: 'Day 1',
+              title: 'Temple Walk',
+              items: [
+                ItineraryItem(
+                  place: 'Kinkaku-ji',
+                  activity: 'Golden Pavilion viewing',
+                  costEstimate: '500 JPY',
+                ),
+              ],
+            ),
+          ],
+        ),
+        RecipeSection(
+          servings: '1',
+          ingredients: [
+            RecipeIngredient(name: 'Matcha powder', quantity: null), // null quantity
+          ],
+          steps: ['Whisk vigorously'],
+        ),
+      ],
+      source: NoteSourceMeta(
+        url: 'https://youtube.com/watch?v=kyoto',
+        platform: 'YouTube',
+        extractionStatus: 'full',
+      ),
+      generationMetadata: NoteGenerationMeta(
+        provider: 'online',
+        model: 'gemini-2.5-flash',
+        generatedAt: '2026-03-30',
+      ),
+    );
+
+    final note = Note(
+      id: 'test-travel-note',
+      title: 'Weekend in Kyoto',
+      category: 'Travel',
+      summary: 'Exploring historic Kyoto.',
+      contentJson: jsonEncode(travelSchema.toJson()),
+      contentMarkdown: '# Weekend in Kyoto',
+      sourceUrl: 'https://youtube.com/watch?v=kyoto',
+      sourcePlatform: 'YouTube',
+      extractionStatus: 'full',
+      aiProvider: 'online',
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    await repository.saveNote(note);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          noteRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const MaterialApp(
+          home: NoteDetailScreen(noteId: 'test-travel-note'),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    // Verify itinerary rendering
+    expect(find.text('Day 1: Temple Walk'), findsOneWidget);
+    expect(find.text('Kinkaku-ji'), findsOneWidget);
+    expect(find.text('500 JPY'), findsOneWidget);
+
+    // Verify recipe ingredient with null quantity renders "(quantity not given)"
+    expect(find.textContaining('quantity not given'), findsOneWidget);
+    expect(find.textContaining('Matcha powder'), findsOneWidget);
+
+    await db.close();
+  });
 }

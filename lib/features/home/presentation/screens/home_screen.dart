@@ -20,6 +20,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _isValidUrl = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) {
+        await ref.read(libraryControllerProvider.notifier).loadNotes();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _urlController.dispose();
     super.dispose();
@@ -54,11 +64,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  void _openLibraryCategory(String category) {
+    ref.read(libraryControllerProvider.notifier).setCategory(category);
+    context.go('/library');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final libraryState = ref.watch(libraryControllerProvider);
+
+    final recipeCount = libraryState.notes
+        .where((n) => n.category.toLowerCase() == 'recipe')
+        .length;
+    final tripsCount = libraryState.notes.where((n) {
+      final cat = n.category.toLowerCase();
+      return cat == 'travel' || cat == 'trip';
+    }).length;
 
     // Listen for incoming share intents and navigate to preview
     ref.listen<ShareIntentState>(shareIntentProvider, (_, next) {
@@ -87,7 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              'Capture and transform video content into structured notes',
+              'Pinch the good stuff from videos and web pages',
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
@@ -130,7 +153,124 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               icon: const Icon(Icons.auto_awesome),
               label: const Text('Analyze URL'),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+            // Two large category cards: Recipes (coral) and Trips (dusk purple)
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: InkWell(
+                    key: const Key('home_recipes_card'),
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => _openLibraryCategory('Recipes'),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF6B4A).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFFFF6B4A).withValues(alpha: 0.35),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFF6B4A),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.restaurant_menu,
+                              color: Color(0xFF231530),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Recipes',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$recipeCount saved',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: InkWell(
+                    key: const Key('home_trips_card'),
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => _openLibraryCategory('Trips'),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: (theme.brightness == Brightness.light
+                                ? const Color(0xFF7A5C99)
+                                : const Color(0xFFB79ADB))
+                            .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: (theme.brightness == Brightness.light
+                                  ? const Color(0xFF7A5C99)
+                                  : const Color(0xFFB79ADB))
+                              .withValues(alpha: 0.35),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: theme.brightness == Brightness.light
+                                  ? const Color(0xFF7A5C99)
+                                  : const Color(0xFFB79ADB),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.place,
+                              color: theme.brightness == Brightness.light
+                                  ? Colors.white
+                                  : const Color(0xFF231530),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Trips',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$tripsCount saved',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[

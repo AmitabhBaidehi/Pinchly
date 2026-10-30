@@ -7,12 +7,14 @@ class LibraryState {
   final bool isLoading;
   final String? errorMessage;
   final String searchQuery;
+  final String selectedCategory;
 
   const LibraryState({
     this.notes = const <Note>[],
     this.isLoading = false,
     this.errorMessage,
     this.searchQuery = '',
+    this.selectedCategory = 'All',
   });
 
   LibraryState copyWith({
@@ -20,12 +22,14 @@ class LibraryState {
     bool? isLoading,
     String? errorMessage,
     String? searchQuery,
+    String? selectedCategory,
   }) {
     return LibraryState(
       notes: notes ?? this.notes,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       searchQuery: searchQuery ?? this.searchQuery,
+      selectedCategory: selectedCategory ?? this.selectedCategory,
     );
   }
 }
@@ -68,6 +72,10 @@ class LibraryController extends Notifier<LibraryState> {
         state = state.copyWith(errorMessage: error, isLoading: false);
       },
     );
+  }
+
+  Future<void> setCategory(String category) async {
+    state = state.copyWith(selectedCategory: category);
   }
 
   Future<void> deleteNote(String id) async {

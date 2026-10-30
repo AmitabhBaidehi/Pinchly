@@ -7,12 +7,9 @@ import '../../features/note_detail/presentation/screens/note_edit_screen.dart';
 import '../../features/preview/presentation/screens/content_preview_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 
-final GlobalKey<NavigatorState> _rootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'root');
-
-final GoRouter appRouter = GoRouter(
-  navigatorKey: _rootNavigatorKey,
-  initialLocation: '/',
+GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
+  navigatorKey: GlobalKey<NavigatorState>(debugLabel: 'root'),
+  initialLocation: initialLocation,
   routes: <RouteBase>[
     StatefulShellRoute.indexedStack(
       builder: (
@@ -53,7 +50,6 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
     GoRoute(
-      parentNavigatorKey: _rootNavigatorKey,
       path: '/preview',
       builder: (BuildContext context, GoRouterState state) {
         final extra = state.extra as Map<String, dynamic>? ?? <String, dynamic>{};
@@ -66,13 +62,11 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(
-      parentNavigatorKey: _rootNavigatorKey,
       path: '/note/new',
       builder: (BuildContext context, GoRouterState state) =>
           const NoteEditScreen(),
     ),
     GoRoute(
-      parentNavigatorKey: _rootNavigatorKey,
       path: '/note/:id',
       builder: (BuildContext context, GoRouterState state) {
         final id = state.pathParameters['id']!;
@@ -80,7 +74,6 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(
-      parentNavigatorKey: _rootNavigatorKey,
       path: '/note/:id/edit',
       builder: (BuildContext context, GoRouterState state) {
         final id = state.pathParameters['id']!;
@@ -89,6 +82,8 @@ final GoRouter appRouter = GoRouter(
     ),
   ],
 );
+
+final GoRouter appRouter = createRouter();
 
 class ScaffoldWithNavBar extends StatelessWidget {
   const ScaffoldWithNavBar({

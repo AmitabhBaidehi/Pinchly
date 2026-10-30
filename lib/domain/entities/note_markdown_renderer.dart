@@ -117,6 +117,35 @@ class NoteMarkdownRenderer {
               buffer.writeln('**Alternatives:** ${tool.alternatives.join(", ")}\n');
             }
           }
+
+        case ItinerarySection s:
+          if (s.bestTime != null || s.budgetNote != null) {
+            final parts = <String>[];
+            if (s.bestTime != null) parts.add('Best Time: ${s.bestTime}');
+            if (s.budgetNote != null) parts.add('Budget: ${s.budgetNote}');
+            buffer.writeln('_${parts.join(' | ')}_\n');
+          }
+
+          for (final day in s.days) {
+            final dayTitle = day.title != null && day.title!.isNotEmpty ? ': ${day.title}' : '';
+            buffer.writeln('#### ${day.label}$dayTitle\n');
+            for (final item in day.items) {
+              final time = item.time != null ? '**${item.time}** - ' : '';
+              final act = item.activity != null ? ' (${item.activity})' : '';
+              final cost = item.costEstimate != null ? ' [Cost: ${item.costEstimate}]' : '';
+              final notes = item.notes != null ? ' - ${item.notes}' : '';
+              buffer.writeln('- $time${item.place}$act$cost$notes');
+            }
+            buffer.writeln();
+          }
+
+          if (s.tips.isNotEmpty) {
+            buffer.writeln('#### Travel Tips\n');
+            for (final tip in s.tips) {
+              buffer.writeln('- $tip');
+            }
+            buffer.writeln();
+          }
       }
     }
 

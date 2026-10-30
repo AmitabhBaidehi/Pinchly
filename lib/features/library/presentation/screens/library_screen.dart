@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/delete_confirm_dialog.dart';
 import '../../../../core/widgets/note_card.dart';
+import '../../../../domain/entities/note.dart';
 import '../controllers/library_controller.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -30,12 +31,33 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
   }
 
+  List<Note> _filterNotes(List<Note> notes, String category) {
+    if (category == 'All') return notes;
+    if (category == 'Recipes') {
+      return notes.where((n) => n.category.toLowerCase() == 'recipe').toList();
+    }
+    if (category == 'Trips') {
+      return notes.where((n) {
+        final cat = n.category.toLowerCase();
+        return cat == 'travel' || cat == 'trip';
+      }).toList();
+    }
+    if (category == 'Other') {
+      return notes.where((n) {
+        final cat = n.category.toLowerCase();
+        return cat != 'recipe' && cat != 'travel' && cat != 'trip';
+      }).toList();
+    }
+    return notes;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final state = ref.watch(libraryControllerProvider);
     final controller = ref.read(libraryControllerProvider.notifier);
+    final filteredNotes = _filterNotes(state.notes, state.selectedCategory);
 
     return Scaffold(
       appBar: AppBar(
@@ -67,6 +89,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
               onChanged: controller.search,
             ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <String>['All', 'Recipes', 'Trips', 'Other'].map((category) {
+                  final isSelected = state.selectedCategory == category;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8.0),
+                    child: FilterChip(
+                      selected: isSelected,
+                      label: Text(category),
+                      onSelected: (_) => controller.setCategory(category),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
             const SizedBox(height: 16),
             if (state.isLoading)
               const Expanded(
@@ -78,7 +117,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 ),
               )
-            else if (state.notes.isEmpty)
+            else if (filteredNotes.isEmpty)
               Expanded(
                 child: Center(
                   child: Column(
@@ -92,7 +131,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       const SizedBox(height: 16),
                       Text(
                         state.searchQuery.isEmpty
-                            ? 'Your library is empty'
+                            ? (state.selectedCategory == 'All'
+                                ? 'Your library is empty'
+                                : 'No ${state.selectedCategory.toLowerCase()} notes found')
                             : 'No matching notes found',
                         style: theme.textTheme.titleMedium,
                       ),
@@ -110,9 +151,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             else
               Expanded(
                 child: ListView.builder(
-                  itemCount: state.notes.length,
+                  itemCount: filteredNotes.length,
                   itemBuilder: (context, index) {
-                    final note = state.notes[index];
+                    final note = filteredNotes[index];
                     return CoreNoteCard(
                       note: note,
                       onTap: () async {

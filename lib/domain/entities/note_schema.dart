@@ -48,6 +48,7 @@ enum SectionType {
   code,
   recipe,
   toolList,
+  itinerary,
 }
 
 sealed class NoteSection {
@@ -112,6 +113,18 @@ sealed class NoteSection {
                   ?.map((e) => ToolItem.fromJson(e as Map<String, dynamic>))
                   .toList() ??
               const [],
+        );
+      case 'itinerary':
+        return ItinerarySection(
+          heading: heading,
+          days: (json['days'] as List<dynamic>?)
+                  ?.whereType<Map<String, dynamic>>()
+                  .map(ItineraryDay.fromJson)
+                  .toList() ??
+              const [],
+          budgetNote: json['budgetNote'] as String?,
+          bestTime: json['bestTime'] as String?,
+          tips: (json['tips'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
         );
       case 'text':
       default:
@@ -248,6 +261,95 @@ class RecipeSection extends NoteSection {
         'steps': steps,
         'tips': tips,
         'uncertainQuantities': uncertainQuantities,
+      };
+}
+
+class ItineraryItem {
+  final String? time;
+  final String place;
+  final String? activity;
+  final String? costEstimate;
+  final String? notes;
+
+  const ItineraryItem({
+    this.time,
+    required this.place,
+    this.activity,
+    this.costEstimate,
+    this.notes,
+  });
+
+  Map<String, dynamic> toJson() => {
+        if (time != null) 'time': time,
+        'place': place,
+        if (activity != null) 'activity': activity,
+        if (costEstimate != null) 'costEstimate': costEstimate,
+        if (notes != null) 'notes': notes,
+      };
+
+  factory ItineraryItem.fromJson(Map<String, dynamic> json) {
+    return ItineraryItem(
+      time: json['time'] as String?,
+      place: json['place'] as String? ?? '',
+      activity: json['activity'] as String?,
+      costEstimate: json['costEstimate'] as String?,
+      notes: json['notes'] as String?,
+    );
+  }
+}
+
+class ItineraryDay {
+  final String label;
+  final String? title;
+  final List<ItineraryItem> items;
+
+  const ItineraryDay({
+    required this.label,
+    this.title,
+    this.items = const [],
+  });
+
+  Map<String, dynamic> toJson() => {
+        'label': label,
+        if (title != null) 'title': title,
+        'items': items.map((i) => i.toJson()).toList(),
+      };
+
+  factory ItineraryDay.fromJson(Map<String, dynamic> json) {
+    return ItineraryDay(
+      label: json['label'] as String? ?? 'Day',
+      title: json['title'] as String?,
+      items: (json['items'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(ItineraryItem.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+}
+
+class ItinerarySection extends NoteSection {
+  final List<ItineraryDay> days;
+  final String? budgetNote;
+  final String? bestTime;
+  final List<String> tips;
+
+  const ItinerarySection({
+    super.heading,
+    this.days = const [],
+    this.budgetNote,
+    this.bestTime,
+    this.tips = const [],
+  }) : super(type: SectionType.itinerary);
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': 'itinerary',
+        if (heading != null) 'heading': heading,
+        'days': days.map((d) => d.toJson()).toList(),
+        if (budgetNote != null) 'budgetNote': budgetNote,
+        if (bestTime != null) 'bestTime': bestTime,
+        'tips': tips,
       };
 }
 

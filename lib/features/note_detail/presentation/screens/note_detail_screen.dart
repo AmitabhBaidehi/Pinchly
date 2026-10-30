@@ -301,12 +301,12 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
                   color: colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFFE07A5F).withValues(alpha: 0.3),
+                    color: colorScheme.secondary.withValues(alpha: 0.3),
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFE07A5F).withValues(alpha: 0.06),
+                      color: colorScheme.secondary.withValues(alpha: 0.06),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -321,17 +321,17 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE07A5F).withValues(alpha: 0.15),
+                            color: colorScheme.secondary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.restaurant, color: Color(0xFFE07A5F), size: 20),
+                          child: Icon(Icons.restaurant, color: colorScheme.secondary, size: 20),
                         ),
                         const SizedBox(width: 10),
                         Text(
                           s.heading ?? 'Recipe Details',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFE07A5F),
+                            color: colorScheme.secondary,
                           ),
                         ),
                       ],
@@ -401,7 +401,9 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
                       ),
                       const SizedBox(height: 8),
                       ...s.ingredients.map((ing) {
-                        final qty = ing.quantity != null ? '${ing.quantity} ' : '';
+                        final qty = ing.quantity != null
+                            ? '${ing.quantity} '
+                            : '(quantity not given) ';
                         final unit = ing.unit != null ? '${ing.unit} ' : '';
                         final note = ing.note != null ? ' (${ing.note})' : '';
                         return Padding(
@@ -412,7 +414,7 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
                               Icon(
                                 Icons.check_circle_outline,
                                 size: 16,
-                                color: const Color(0xFFE07A5F).withValues(alpha: 0.8),
+                                color: colorScheme.secondary,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -443,14 +445,14 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
                                 width: 24,
                                 height: 24,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE07A5F),
+                                  color: colorScheme.secondary,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Center(
                                   child: Text(
                                     '${i + 1}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: colorScheme.onSecondary,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12,
                                     ),
@@ -464,6 +466,194 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
                                   style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                                 ),
                               ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ItinerarySection s => Container(
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFF7A5C99).withValues(alpha: 0.3),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF7A5C99).withValues(alpha: 0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(18.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF7A5C99).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.place, color: Color(0xFF7A5C99), size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          s.heading ?? 'Travel Itinerary',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF7A5C99),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (s.bestTime != null || s.budgetNote != null) ...[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (s.bestTime != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.calendar_month_outlined, size: 14),
+                                  const SizedBox(width: 4),
+                                  Text('Best Time: ${s.bestTime}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                            ),
+                          if (s.budgetNote != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.payments_outlined, size: 14),
+                                  const SizedBox(width: 4),
+                                  Text('Budget: ${s.budgetNote}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    for (final day in s.days) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              day.title != null && day.title!.isNotEmpty ? '${day.label}: ${day.title}' : day.label,
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 8),
+                            for (final item in day.items)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 4.0),
+                                      child: Icon(Icons.location_on, size: 14, color: Color(0xFF7A5C99)),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  item.place,
+                                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                                ),
+                                              ),
+                                              if (item.costEstimate != null)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: colorScheme.tertiaryContainer,
+                                                    borderRadius: BorderRadius.circular(6),
+                                                  ),
+                                                  child: Text(
+                                                    item.costEstimate!,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: colorScheme.onTertiaryContainer,
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                          if (item.time != null || item.activity != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 2.0),
+                                              child: Text(
+                                                '${item.time != null ? "${item.time} • " : ""}${item.activity ?? ""}',
+                                                style: theme.textTheme.bodySmall,
+                                              ),
+                                            ),
+                                          if (item.notes != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 2.0),
+                                              child: Text(
+                                                item.notes!,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontStyle: FontStyle.italic,
+                                                  color: colorScheme.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (s.tips.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text('Travel Tips', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      for (final tip in s.tips)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2.0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('• ', style: TextStyle(fontWeight: FontWeight.bold)),
+                              Expanded(child: SelectableText(tip)),
                             ],
                           ),
                         ),

@@ -64,6 +64,31 @@
 - **Phase 1 (Foundation)**: Complete.
 - **Phase 2 (Content Extraction)**: Complete and closed.
 - **Phase 3 (Online AI, Gemini & Groq Router)**: Complete and closed. 68 passing tests (+68 ~1 skipped live smoke test), 0 analyzer issues, debug APK successfully assembled.
+- **Pinchly Rebrand & Golden Hour Makeover**: Complete.
+  - Phase A: Baseline test suite verified (+68 ~1), secrets scanned (0 real keys found), hotlinks audited (0 stock images).
+  - Phase B: Full rename to Pinchly (`com.pinchly.app`), Golden Hour M3 palette (#4A2A5E / #FF6B4A / #FFB26B / #FFF8F3), WCAG 2.1 contrast >= 4.5:1 verified for all text/container combinations in light and dark mode, adaptive vector icon added.
+  - Phase C: Itinerary section and schema validator, PromptBuilder travel templates for Gemini & Groq, recipe null quantity chip ("quantity not given"), Home "Recipes" & "Trips" cards with live note counts, Library category filter chips (All / Recipes / Trips / Other), full test coverage added (+73 ~1 passing).
+
+## Pinchly Audit
+
+| Component | Status | Details / Justification |
+| :--- | :--- | :--- |
+| **NoteCoverBanner** | EXISTS | Renders category gradient/hero cover banner with category badges and source link. |
+| **category_visuals** | EXISTS | Centralized theme-derived visuals for Recipes (coral), Trips (dusk purple), Tools/Tutorials (apricot), and others. |
+| **CoreNoteCard thumbnails** | EXISTS | Shows note thumbnail in Library and Home screens with local gradient fallback. |
+| **cached_network_image dependency** | EXISTS | Justified: high performance caching for source thumbnails, strict http/https scheme check, local icon/gradient `errorWidget` fallback. |
+| **classifier categories** | EXISTS | Recipes, Travel, Tutorials, Tools/Directory, Tech, Educational, and General. |
+| **itinerary section type** | EXISTS | Added `ItinerarySection`, `ItineraryDay`, `ItineraryItem` in `NoteSchema`, validator with day/item caps (<=30), HTML sanitizer, Markdown renderer with `## Day N` and bullets. |
+| **Travel template in PromptBuilder** | EXISTS | Day-wise plan from source only for Gemini and Groq, strict untrusted boundary, JSON schema, null cost/time allowance. |
+| **recipe ingredient checklist/time badges/steps** | EXISTS | Servings, prep/cook time chips, numbered steps, interactive checkbox ingredients with "(quantity not given)" fallback. |
+| **Home "Recipes" and "Trips" category cards** | EXISTS | Large coral (#FF6B4A) and dusk purple (#7A5C99) cards with note counts from DB; tapping navigates to Library with filter. |
+| **Library category filter chips** | EXISTS | Horizontal FilterChips (All / Recipes / Trips / Other) dynamically filtering the notes list. |
+| **theme contrast test** | EXISTS | WCAG 2.1 formula test in `test/unit/theme_contrast_test.dart` asserting all primary, background, surface, coral, and apricot pairs >= 4.5:1. |
+
+### Decisions Log
+- **ApplicationId Changed to `com.pinchly.app`**: Fresh install required; existing NoteLoom app installs will not upgrade in-place. Users must reinstall and re-enter API keys in Settings.
+- **Root directory kept as `./noteloom`**: To prevent broken paths in local environments and subagents.
+- **Stock images prohibited**: All fallbacks strictly use local gradients and vector icons.
 
 ## Pending
 - Phase 4: Offline AI (On-device LLM / MediaPipe / GGUF).

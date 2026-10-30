@@ -69,6 +69,63 @@ void main() {
       expect((result.data!.sections.first as TextSection).text, equals('Section with content and .'));
     });
 
+    test('validates and sanitizes itinerary section with null cost and time', () {
+      const schema = NoteSchema(
+        title: '3-Day Tokyo Trip',
+        category: NoteCategory.travel,
+        summary: 'A curated itinerary for exploring Tokyo.',
+        sections: [
+          ItinerarySection(
+            budgetNote: 'Approx <b>\$100</b> per day',
+            bestTime: 'Spring (cherry blossoms)',
+            tips: ['Buy Suica card', '<script>alert(1)</script>Bring cash'],
+            days: [
+              ItineraryDay(
+                label: 'Day 1',
+                title: 'Shinjuku & Shibuya',
+                items: [
+                  ItineraryItem(
+                    place: 'Shinjuku Gyoen',
+                    time: null, // null time allowed
+                    activity: 'Walk around gardens',
+                    costEstimate: null, // null cost allowed
+                    notes: 'Opens at 9 AM',
+                  ),
+                  ItineraryItem(
+                    place: 'Shibuya Crossing',
+                    time: '15:00',
+                    activity: 'Photography',
+                    costEstimate: 'Free',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+        source: NoteSourceMeta(url: 'https://travel.example.com', platform: 'Web', extractionStatus: 'full'),
+        generationMetadata: NoteGenerationMeta(provider: 'online', model: 'test', generatedAt: ''),
+      );
+
+      final result = validator.validateAndSanitize(schema);
+      expect(result.isSuccess, isTrue);
+      final sanitized = result.data!;
+      final itinerary = sanitized.sections.first as ItinerarySection;
+      expect(itinerary.budgetNote, equals('Approx \$100 per day'));
+      expect(itinerary.tips[1], equals('Bring cash'));
+      expect(itinerary.days.length, equals(1));
+      expect(itinerary.days.first.items[0].costEstimate, isNull);
+      expect(itinerary.days.first.items[0].time, isNull);
+
+      // Markdown rendering test
+      const renderer = NoteMarkdownRenderer();
+      final md = renderer.render(sanitized);
+      expect(md, contains('#### Day 1'));
+      expect(md, contains('Shinjuku & Shibuya'));
+      expect(md, contains('Shinjuku Gyoen (Walk around gardens)'));
+      expect(md, contains('Cost: Free'));
+      expect(md, contains('Budget: Approx \$100 per day'));
+    });
+
     test('enforces pricing must be unknown unless verified is true', () {
       const schema = NoteSchema(
         title: 'Top AI Tools',

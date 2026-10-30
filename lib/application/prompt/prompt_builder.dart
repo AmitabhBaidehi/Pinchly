@@ -23,8 +23,8 @@ Your goal is to extract facts from the provided source content into a clean, str
 STRICT ACCURACY RULES:
 1. Output ONLY valid JSON matching the NoteSchema v1 JSON structure. Do NOT output markdown code fences (```json), explanations, or preamble.
 2. Factuality: Use ONLY facts explicitly present in the source text. NEVER invent quantities, prices, URLs, tools, or code.
-3. Missing Information: If information (e.g. cooking temperature, tool pricing, software version) is missing or unstated in the source, list it in the "uncertainties" array. NEVER guess or invent missing details.
-4. Recipe Quantities: Ingredient quantity can be null if not stated. Do not guess measurements.
+3. Missing Information: If information (e.g. cooking temperature, travel timings/cost, tool pricing, software version) is missing or unstated in the source, list it in the "uncertainties" array. NEVER guess or invent missing details.
+4. Recipe & Travel Specifics: Ingredient quantity and travel costs/times can be null if not stated in source. NEVER invent places, hours, budgets, or ingredient measurements.
 5. Pricing: Set tool pricing to "unknown" unless the source explicitly verifies it. Set verified=true only if stated in source.
 6. Code: Preserve code snippets exactly as given without fabricating modifications.
 7. Language Preference: $languageInstruction
@@ -87,6 +87,7 @@ STRICT ACCURACY RULES:
     // {"type": "numberedSteps", "heading": "Process", "steps": ["step 1"]},
     // {"type": "code", "heading": "Implementation", "code": "...", "language": "dart", "isOriginal": true},
     // {"type": "recipe", "heading": "Recipe", "servings": "4", "prepTime": "15m", "cookTime": "30m", "ingredients": [{"name": "salt", "quantity": "1", "unit": "tsp"}], "equipment": [], "steps": ["step 1"], "tips": [], "uncertainQuantities": []},
+    // {"type": "itinerary", "heading": "Trip Plan", "bestTime": "Oct-Mar", "budgetNote": "\$500", "days": [{"label": "Day 1", "title": "Arrival", "items": [{"time": "10:00 AM", "place": "Market", "activity": "Sightseeing", "costEstimate": "\$20", "notes": "Busy"}]}], "tips": ["Carry sunscreen"]},
     // {"type": "toolList", "heading": "Tools", "items": [{"name": "ToolName", "url": "https://...", "purpose": "...", "features": [], "pricing": "free|paid|freemium|unknown", "verified": false, "alternatives": []}]}
   ],
   "entities": ["Tool/Subject names mentioned"],
