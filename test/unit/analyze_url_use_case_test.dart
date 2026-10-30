@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/application/usecases/analyze_url_use_case.dart';
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/data/extractors/extractor_registry.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/domain/entities/processing_state.dart';
-import 'package:noteloom/domain/interfaces/i_content_extractor.dart';
+import 'package:pinchly/application/usecases/analyze_url_use_case.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/data/extractors/extractor_registry.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/domain/entities/processing_state.dart';
+import 'package:pinchly/domain/interfaces/i_content_extractor.dart';
 
 class MockExtractor implements IContentExtractor {
   MockExtractor({this.delayMs = 0, this.shouldFail = false});

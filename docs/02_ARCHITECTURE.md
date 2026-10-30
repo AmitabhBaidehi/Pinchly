@@ -1,5 +1,5 @@
 # Architecture Decisions
-- Name: NoteLoom, package com.noteloom.app, Flutter stable channel.
+- Name: Pinchly, package com.pinchly.app, Flutter stable channel.
 - State: flutter_riverpod. Navigation: go_router. DB: drift (SQLite). HTTP: dio. HTML parse: html. Secrets: flutter_secure_storage (user enters Gemini key in Settings; NEVER in code/repo).
 - Models: plain immutable Dart classes with manual fromJson/toJson (avoid extra codegen). build_runner only for drift.
 - Layers (dependency direction: presentation -> application -> domain <- data):

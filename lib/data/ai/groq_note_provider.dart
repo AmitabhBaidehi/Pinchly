@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:noteloom/application/prompt/prompt_builder.dart';
-import 'package:noteloom/core/errors/error_messages.dart';
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/data/ai/api_key_store.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
-import 'package:noteloom/domain/entities/note_schema_validator.dart';
-import 'package:noteloom/domain/interfaces/i_note_generation_provider.dart';
+import 'package:pinchly/application/prompt/prompt_builder.dart';
+import 'package:pinchly/core/errors/error_messages.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/data/ai/api_key_store.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/entities/note_schema_validator.dart';
+import 'package:pinchly/domain/interfaces/i_note_generation_provider.dart';
 
 const String defaultGroqModel = 'llama-3.1-8b-instant';
 const List<String> groqFallbackModels = [

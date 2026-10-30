@@ -42,7 +42,7 @@ class AppDatabase extends _$AppDatabase {
   static QueryExecutor _openConnection() {
     return LazyDatabase(() async {
       final dbFolder = await getApplicationDocumentsDirectory();
-      final file = File(p.join(dbFolder.path, 'noteloom.sqlite'));
+      final file = File(p.join(dbFolder.path, 'pinchly.sqlite'));
       return NativeDatabase.createInBackground(file);
     });
   }

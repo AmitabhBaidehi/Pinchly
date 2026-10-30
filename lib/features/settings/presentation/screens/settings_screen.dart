@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:noteloom/data/ai/gemini_note_provider.dart';
-import 'package:noteloom/data/ai/groq_note_provider.dart';
-import 'package:noteloom/data/extractors/dio_client_provider.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
-import 'package:noteloom/domain/interfaces/i_note_generation_provider.dart';
-import 'package:noteloom/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:pinchly/data/ai/gemini_note_provider.dart';
+import 'package:pinchly/data/ai/groq_note_provider.dart';
+import 'package:pinchly/data/extractors/dio_client_provider.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/interfaces/i_note_generation_provider.dart';
+import 'package:pinchly/features/settings/presentation/controllers/settings_controller.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});

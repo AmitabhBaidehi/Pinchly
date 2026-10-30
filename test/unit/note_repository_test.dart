@@ -1,9 +1,9 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/data/db/app_database.dart';
-import 'package:noteloom/data/repositories/note_repository.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
+import 'package:pinchly/data/db/app_database.dart';
+import 'package:pinchly/data/repositories/note_repository.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
 
 void main() {
   late AppDatabase db;

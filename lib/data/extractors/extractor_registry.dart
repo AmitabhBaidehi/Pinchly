@@ -1,5 +1,5 @@
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/domain/interfaces/i_content_extractor.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/domain/interfaces/i_content_extractor.dart';
 
 class ExtractorRegistry {
   ExtractorRegistry({

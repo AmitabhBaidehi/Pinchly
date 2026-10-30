@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:html/parser.dart' as html_parser;
-import 'package:noteloom/core/errors/app_error.dart';
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/data/extractors/youtube/youtube_watch_page_parser.dart';
-import 'package:noteloom/domain/interfaces/i_transcript_provider.dart';
+import 'package:pinchly/core/errors/app_error.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/data/extractors/youtube/youtube_watch_page_parser.dart';
+import 'package:pinchly/domain/interfaces/i_transcript_provider.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt_exp;
 
 class YouTubeTranscriptProvider implements ITranscriptProvider {

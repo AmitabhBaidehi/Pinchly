@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
-import 'package:noteloom/core/utils/url_utils.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
+import 'package:pinchly/core/utils/url_utils.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
 
 class WebPageParserResult {
   const WebPageParserResult({

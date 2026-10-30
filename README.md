@@ -1,4 +1,5 @@
-# noteloom
+# Pinchly
+Pinch the good stuff. Pinchly: Recipe & Travel AI.
 
 A new Flutter project.
 

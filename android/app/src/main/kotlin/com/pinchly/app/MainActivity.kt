@@ -1,4 +1,4 @@
-package com.noteloom.noteloom
+package com.pinchly.app
 
 import io.flutter.embedding.android.FlutterActivity
 

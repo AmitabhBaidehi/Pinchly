@@ -2,17 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/core/utils/url_utils.dart';
-import 'package:noteloom/data/extractors/extractor_registry.dart';
-import 'package:noteloom/data/extractors/manual_content_extractor.dart';
-import 'package:noteloom/data/extractors/safe_http_client_factory.dart';
-import 'package:noteloom/data/extractors/social_media_content_extractor.dart';
+import 'package:pinchly/core/utils/url_utils.dart';
+import 'package:pinchly/data/extractors/extractor_registry.dart';
+import 'package:pinchly/data/extractors/manual_content_extractor.dart';
+import 'package:pinchly/data/extractors/safe_http_client_factory.dart';
+import 'package:pinchly/data/extractors/social_media_content_extractor.dart';
 import '../helpers/mock_adapter.dart';
-import 'package:noteloom/data/extractors/web_page_content_extractor.dart';
-import 'package:noteloom/data/extractors/youtube/youtube_content_extractor.dart';
-import 'package:noteloom/data/extractors/youtube/youtube_watch_page_parser.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
+import 'package:pinchly/data/extractors/web_page_content_extractor.dart';
+import 'package:pinchly/data/extractors/youtube/youtube_content_extractor.dart';
+import 'package:pinchly/data/extractors/youtube/youtube_watch_page_parser.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

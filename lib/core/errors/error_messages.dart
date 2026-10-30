@@ -8,7 +8,7 @@ class ErrorMessages {
   static const String quotaExceeded = 'Gemini free-tier quota reached. You can switch to manual notes or retry later.';
   static const String noteNotFound = 'Requested note was not found.';
   static const String saveFailed = 'Failed to save note to local database.';
-  static const String loginRequired = 'This content requires an account or login. NoteLoom does not collect credentials or bypass login walls.';
+  static const String loginRequired = 'This content requires an account or login. Pinchly does not collect credentials or bypass login walls.';
   static const String contentUnavailable = 'The content is inaccessible, deleted, or blocked.';
   static const String responseTooLarge = 'The page exceeds the 2 MB download safety cap.';
   static const String timeout = 'Connection timed out. Please check your internet connection.';

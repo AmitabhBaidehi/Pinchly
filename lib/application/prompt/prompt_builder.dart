@@ -1,5 +1,5 @@
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
 
 class PromptBuilder {
   static const int maxSourceLengthChars = 24000;
@@ -17,7 +17,7 @@ class PromptBuilder {
     };
 
     return '''
-You are an expert AI knowledge organizer for NoteLoom.
+You are an expert AI knowledge organizer for Pinchly.
 Your goal is to extract facts from the provided source content into a clean, structured JSON note.
 
 STRICT ACCURACY RULES:

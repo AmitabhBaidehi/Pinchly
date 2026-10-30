@@ -1,8 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiKeyStore {
-  static const String _geminiApiKeyKey = 'noteloom_gemini_api_key';
-  static const String _groqApiKeyKey = 'noteloom_groq_api_key';
+  static const String _geminiApiKeyKey = 'pinchly_gemini_api_key';
+  static const String _groqApiKeyKey = 'pinchly_groq_api_key';
 
   const ApiKeyStore({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();

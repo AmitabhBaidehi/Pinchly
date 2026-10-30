@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:noteloom/core/errors/error_messages.dart';
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
-import 'package:noteloom/domain/interfaces/i_note_generation_provider.dart';
-import 'package:noteloom/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:pinchly/core/errors/error_messages.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/interfaces/i_note_generation_provider.dart';
+import 'package:pinchly/features/settings/presentation/controllers/settings_controller.dart';
 
 const int smartAutoLengthThreshold = 10000; // chars
 

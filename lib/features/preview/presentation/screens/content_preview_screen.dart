@@ -265,7 +265,7 @@ class _ContentPreviewScreenState extends ConsumerState<ContentPreviewScreen> {
             ],
           ),
           content: Text(
-            'NoteLoom will send this resource\'s title, description, and transcript text to $providerVendor to generate structured notes.\n\nNo personal accounts, credentials, or tracking identifiers are transmitted.',
+            'Pinchly will send this resource\'s title, description, and transcript text to $providerVendor to generate structured notes.\n\nNo personal accounts, credentials, or tracking identifiers are transmitted.',
           ),
           actions: <Widget>[
             TextButton(

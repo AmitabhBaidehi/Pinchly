@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/app/app.dart';
+import 'package:pinchly/app/app.dart';
 
 void main() {
   testWidgets('App shell renders 3 tabs and switches between them',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
-        child: NoteLoomApp(),
+        child: PinchlyApp(),
       ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     // Verify initial Home tab is displayed
-    expect(find.text('NoteLoom'), findsWidgets);
+    expect(find.text('Pinchly'), findsWidgets);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Library'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
@@ -40,6 +40,6 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.widgetWithText(AppBar, 'NoteLoom'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Pinchly'), findsOneWidget);
   });
 }

@@ -1,13 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:noteloom/core/errors/error_messages.dart';
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/core/utils/url_utils.dart';
-import 'package:noteloom/data/extractors/dio_client_provider.dart';
-import 'package:noteloom/data/extractors/extractor_registry.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/domain/entities/processing_state.dart';
+import 'package:pinchly/core/errors/error_messages.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/core/utils/url_utils.dart';
+import 'package:pinchly/data/extractors/dio_client_provider.dart';
+import 'package:pinchly/data/extractors/extractor_registry.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/domain/entities/processing_state.dart';
 
 class AnalyzeUrlState {
   const AnalyzeUrlState({

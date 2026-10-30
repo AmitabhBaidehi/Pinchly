@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/application/prompt/prompt_builder.dart';
-import 'package:noteloom/domain/entities/content_classifier.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/domain/entities/note_markdown_renderer.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
-import 'package:noteloom/domain/entities/note_schema_validator.dart';
+import 'package:pinchly/application/prompt/prompt_builder.dart';
+import 'package:pinchly/domain/entities/content_classifier.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/domain/entities/note_markdown_renderer.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/entities/note_schema_validator.dart';
 
 void main() {
   group('NoteSchema and NoteSchemaValidator', () {

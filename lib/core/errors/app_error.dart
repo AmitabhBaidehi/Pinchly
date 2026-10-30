@@ -32,7 +32,7 @@ class ContentExtractionError extends AppError {
 }
 
 class LoginRequiredError extends AppError {
-  const LoginRequiredError([super.message = 'This content requires logging in, which NoteLoom cannot bypass.']);
+  const LoginRequiredError([super.message = 'This content requires logging in, which Pinchly cannot bypass.']);
 }
 
 class ContentUnavailableError extends AppError {

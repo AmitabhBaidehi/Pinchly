@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:noteloom/app/providers.dart';
-import 'package:noteloom/data/ai/api_key_store.dart';
-import 'package:noteloom/data/ai/gemini_note_provider.dart';
-import 'package:noteloom/data/ai/groq_note_provider.dart';
-import 'package:noteloom/data/db/app_database.dart';
+import 'package:pinchly/app/providers.dart';
+import 'package:pinchly/data/ai/api_key_store.dart';
+import 'package:pinchly/data/ai/gemini_note_provider.dart';
+import 'package:pinchly/data/ai/groq_note_provider.dart';
+import 'package:pinchly/data/db/app_database.dart';
 
 enum AiProviderMode {
   smartAuto('smartAuto', 'Smart Auto (Recommended)'),

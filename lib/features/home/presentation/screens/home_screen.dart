@@ -78,7 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('NoteLoom'),
+        title: const Text('Pinchly'),
         elevation: 0,
       ),
       body: SingleChildScrollView(

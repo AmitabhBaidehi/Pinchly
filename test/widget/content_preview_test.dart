@@ -4,14 +4,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/application/usecases/analyze_url_use_case.dart';
-import 'package:noteloom/data/extractors/dio_client_provider.dart';
-import 'package:noteloom/data/extractors/extractor_registry.dart';
-import 'package:noteloom/data/extractors/manual_content_extractor.dart';
-import 'package:noteloom/data/extractors/social_media_content_extractor.dart';
-import 'package:noteloom/data/extractors/web_page_content_extractor.dart';
-import 'package:noteloom/data/extractors/youtube/youtube_content_extractor.dart';
-import 'package:noteloom/features/preview/presentation/screens/content_preview_screen.dart';
+import 'package:pinchly/application/usecases/analyze_url_use_case.dart';
+import 'package:pinchly/data/extractors/dio_client_provider.dart';
+import 'package:pinchly/data/extractors/extractor_registry.dart';
+import 'package:pinchly/data/extractors/manual_content_extractor.dart';
+import 'package:pinchly/data/extractors/social_media_content_extractor.dart';
+import 'package:pinchly/data/extractors/web_page_content_extractor.dart';
+import 'package:pinchly/data/extractors/youtube/youtube_content_extractor.dart';
+import 'package:pinchly/features/preview/presentation/screens/content_preview_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

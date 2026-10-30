@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/features/settings/presentation/controllers/settings_controller.dart';
-import 'package:noteloom/features/settings/presentation/screens/settings_screen.dart';
+import 'package:pinchly/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:pinchly/features/settings/presentation/screens/settings_screen.dart';
 
 class _MockSettingsNotifier extends SettingsNotifier {
   final SettingsState _state;

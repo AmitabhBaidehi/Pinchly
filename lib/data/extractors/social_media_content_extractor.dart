@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:html/parser.dart' as html_parser;
-import 'package:noteloom/core/errors/app_error.dart';
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/domain/interfaces/i_content_extractor.dart';
+import 'package:pinchly/core/errors/app_error.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/domain/interfaces/i_content_extractor.dart';
 
 class SocialMediaContentExtractor implements IContentExtractor {
   SocialMediaContentExtractor({required this.client});

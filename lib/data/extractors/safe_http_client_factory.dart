@@ -5,7 +5,7 @@ class SafeHttpClientFactory {
   static const int receiveTimeoutSeconds = 30;
   static const int maxRedirects = 5;
   static const int maxResponseSizeBytes = 2 * 1024 * 1024; // 2 MB
-  static const String userAgent = 'NoteLoomApp/1.0';
+  static const String userAgent = 'PinchlyApp/1.0';
 
   static Dio create({Dio? baseDio}) {
     final dio = baseDio ??

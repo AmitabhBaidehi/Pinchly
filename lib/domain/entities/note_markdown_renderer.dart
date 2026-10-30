@@ -1,4 +1,4 @@
-import 'package:noteloom/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
 
 class NoteMarkdownRenderer {
   const NoteMarkdownRenderer();

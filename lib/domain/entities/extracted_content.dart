@@ -1,4 +1,4 @@
-import 'package:noteloom/domain/entities/note.dart';
+import 'package:pinchly/domain/entities/note.dart';
 
 enum ExtractionStatus {
   full,

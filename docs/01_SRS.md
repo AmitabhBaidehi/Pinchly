@@ -1,4 +1,4 @@
-# NoteLoom SRS v1.0 (Android, Flutter)
+# Pinchly SRS v1.0 (Android, Flutter)
 Goal: Convert accessible video/web content (YouTube, Instagram, Facebook, websites) into structured, searchable, local-first notes. Pipeline: Discover > Share > Understand > Generate Notes > Save > Reuse.
 
 ## Core principles

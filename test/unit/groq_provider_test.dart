@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/core/errors/error_messages.dart';
-import 'package:noteloom/data/ai/api_key_store.dart';
-import 'package:noteloom/data/ai/groq_note_provider.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
-import 'package:noteloom/domain/interfaces/i_note_generation_provider.dart';
+import 'package:pinchly/core/errors/error_messages.dart';
+import 'package:pinchly/data/ai/api_key_store.dart';
+import 'package:pinchly/data/ai/groq_note_provider.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/interfaces/i_note_generation_provider.dart';
 
 class InMemoryApiKeyStore extends ApiKeyStore {
   String? _geminiKey;

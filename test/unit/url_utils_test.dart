@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/core/utils/url_utils.dart';
+import 'package:pinchly/core/utils/url_utils.dart';
 
 void main() {
   group('UrlUtils Tests', () {

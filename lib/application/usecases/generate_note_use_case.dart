@@ -1,18 +1,18 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:noteloom/application/ai/provider_router.dart';
-import 'package:noteloom/core/errors/error_messages.dart';
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/data/ai/gemini_note_provider.dart';
-import 'package:noteloom/data/ai/groq_note_provider.dart';
-import 'package:noteloom/data/ai/offline_note_provider.dart';
-import 'package:noteloom/data/extractors/dio_client_provider.dart';
-import 'package:noteloom/domain/entities/content_classifier.dart';
-import 'package:noteloom/domain/entities/extracted_content.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
-import 'package:noteloom/domain/entities/processing_state.dart';
-import 'package:noteloom/domain/interfaces/i_note_generation_provider.dart';
-import 'package:noteloom/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:pinchly/application/ai/provider_router.dart';
+import 'package:pinchly/core/errors/error_messages.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/data/ai/gemini_note_provider.dart';
+import 'package:pinchly/data/ai/groq_note_provider.dart';
+import 'package:pinchly/data/ai/offline_note_provider.dart';
+import 'package:pinchly/data/extractors/dio_client_provider.dart';
+import 'package:pinchly/domain/entities/content_classifier.dart';
+import 'package:pinchly/domain/entities/extracted_content.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
+import 'package:pinchly/domain/entities/processing_state.dart';
+import 'package:pinchly/domain/interfaces/i_note_generation_provider.dart';
+import 'package:pinchly/features/settings/presentation/controllers/settings_controller.dart';
 
 class GenerateNoteParams {
   final ExtractedContent content;

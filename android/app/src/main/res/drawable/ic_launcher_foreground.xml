@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Coral Map-Pin (#FF6B4A) centered at (54, 52) -->
+    <path
+        android:fillColor="#FF6B4A"
+        android:pathData="M54,28 C43.5,28 35,36.5 35,47 C35,61.2 54,78 54,78 C54,78 73,61.2 73,47 C73,36.5 64.5,28 54,28 Z"/>
+    <!-- Apricot Sparkle Inside (#FFB26B) -->
+    <path
+        android:fillColor="#FFB26B"
+        android:pathData="M54,41 L55.5,45.5 L60,47 L55.5,48.5 L54,53 L52.5,48.5 L48,47 L52.5,45.5 Z"/>
+</vector>

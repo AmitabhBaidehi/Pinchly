@@ -35,7 +35,7 @@ class RecentNotesList extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Share a video link to NoteLoom or paste a URL above to get started.',
+                'Share a video link to Pinchly or paste a URL above to get started.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),

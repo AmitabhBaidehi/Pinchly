@@ -21,7 +21,7 @@
 | Component | SRS Requirement | Status | Completed Status / Details |
 | :--- | :--- | :--- | :--- |
 | **ExtractedContent & Status** | `ExtractedContent`, 8 `ExtractionStatus` states, field origins | EXISTS | **DONE** Complete with `toJson`/`fromJson` in `lib/domain/entities/extracted_content.dart`. |
-| **Safe HTTP Client** | 15s/30s timeouts, max 5 redirects, http/https only, 2 MB cap, UA `NoteLoomApp/1.0` | EXISTS | **DONE** Safe factory with request/response interceptors in `lib/data/extractors/safe_http_client_factory.dart`. |
+| **Safe HTTP Client** | 15s/30s timeouts, max 5 redirects, http/https only, 2 MB cap, UA `PinchlyApp/1.0` | EXISTS | **DONE** Safe factory with request/response interceptors in `lib/data/extractors/safe_http_client_factory.dart`. |
 | **Extractors & Registry** | Web, YouTube, Social, Manual, ExtractorRegistry | EXISTS | **DONE** Extractor registry routing platform/URI in `lib/data/extractors/`. |
 | **AnalyzeUrlUseCase** | State transitions (`received`..`completed`/`failed`) + cancel | EXISTS | **DONE** Uses Riverpod provider and `CancelToken` in `lib/application/usecases/analyze_url_use_case.dart`. |
 | **Preview Screen** | Stage text, thumbnail with fallback, status chip, warnings, links count, paste sheet ("Added by you"), Retry, Cancel, Save, Save-as-source-link | PARTIAL | **DONE** Added thumbnail with fallback, "Stage: X" label, "Added by you" tag on paste sheet, and explicit "Save as Source-link Note". |

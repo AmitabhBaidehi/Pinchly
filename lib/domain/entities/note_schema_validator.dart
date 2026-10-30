@@ -1,6 +1,6 @@
-import 'package:noteloom/core/result.dart';
-import 'package:noteloom/core/utils/url_utils.dart';
-import 'package:noteloom/domain/entities/note_schema.dart';
+import 'package:pinchly/core/result.dart';
+import 'package:pinchly/core/utils/url_utils.dart';
+import 'package:pinchly/domain/entities/note_schema.dart';
 
 class NoteSchemaValidator {
   const NoteSchemaValidator();

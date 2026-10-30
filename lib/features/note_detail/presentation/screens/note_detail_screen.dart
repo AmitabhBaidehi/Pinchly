@@ -196,7 +196,7 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
       case 'metadataOnly':
         return 'Metadata only: video transcript or webpage body could not be extracted.';
       case 'loginRequired':
-        return 'Content requires authentication. NoteLoom never collects credentials or bypasses login walls.';
+        return 'Content requires authentication. Pinchly never collects credentials or bypasses login walls.';
       case 'unavailable':
         return 'Content was deleted, private, or blocked by the source platform.';
       default:

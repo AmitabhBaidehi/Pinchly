@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:noteloom/app/app.dart';
-import 'package:noteloom/app/providers.dart';
-import 'package:noteloom/data/db/app_database.dart';
-import 'package:noteloom/data/repositories/note_repository.dart';
-import 'package:noteloom/domain/entities/note.dart';
-import 'package:noteloom/features/note_detail/presentation/screens/note_detail_screen.dart';
+import 'package:pinchly/app/app.dart';
+import 'package:pinchly/app/providers.dart';
+import 'package:pinchly/data/db/app_database.dart';
+import 'package:pinchly/data/repositories/note_repository.dart';
+import 'package:pinchly/domain/entities/note.dart';
+import 'package:pinchly/features/note_detail/presentation/screens/note_detail_screen.dart';
 
 void main() {
   testWidgets('Library tab loads notes and tapping a note navigates to NoteDetailScreen',
@@ -39,7 +39,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           noteRepositoryProvider.overrideWithValue(repo),
         ],
-        child: const NoteLoomApp(),
+        child: const PinchlyApp(),
       ),
     );
     await tester.pump();
