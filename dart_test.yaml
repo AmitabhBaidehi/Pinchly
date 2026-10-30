@@ -1,0 +1,3 @@
+tags:
+  live:
+    skip: "Skipped by default to prevent network calls during offline test runs"

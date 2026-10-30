@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<transcript>
+  <text start="0.0" dur="2.5">Flutter is an open-source UI software development kit</text>
+  <text start="2.5" dur="3.0">created by Google for cross-platform app development.</text>
+  <text start="5.5" dur="3.5">It allows writing apps for Android, iOS, and the web with Dart.</text>
+</transcript>

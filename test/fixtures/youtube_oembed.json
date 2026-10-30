@@ -1,0 +1,15 @@
+{
+  "title": "Flutter in 100 Seconds",
+  "author_name": "Fireship",
+  "author_url": "https://www.youtube.com/@Fireship",
+  "type": "video",
+  "height": 113,
+  "width": 200,
+  "version": "1.0",
+  "provider_name": "YouTube",
+  "provider_url": "https://www.youtube.com/",
+  "thumbnail_height": 360,
+  "thumbnail_width": 480,
+  "thumbnail_url": "https://i.ytimg.com/vi/lHhRhPV--G0/hqdefault.jpg",
+  "html": "<iframe width=\"200\" height=\"113\" src=\"https://www.youtube.com/embed/lHhRhPV--G0?feature=oembed\"></iframe>"
+}

@@ -1,0 +1,2 @@
+# Agent Working Rules
+1. Read docs/01..06 before every phase. 2. Do only what the current prompt asks. 3. Never fake build/test results. 4. If something is blocked or ambiguous, STOP that item, note it under "Blockers" and continue with the rest. 5. Keep changes minimal and backward compatible. 6. Update docs/PROGRESS.md at the end of every task (done / pending / blockers / decisions). 7. Keep the final report compact: status, files changed (names only), commands run + real result summary, blockers.
