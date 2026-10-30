@@ -293,6 +293,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 await ref.read(libraryControllerProvider.notifier).loadNotes();
               },
             ),
+            const SizedBox(height: 32),
+            Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    'Developed with ',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.favorite,
+                    size: 14,
+                    color: Color(0xFFFF6B4A),
+                  ),
+                  Text(
+                    ' by Amitabh Baidehi',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
