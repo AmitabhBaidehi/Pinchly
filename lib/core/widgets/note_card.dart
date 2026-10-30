@@ -40,23 +40,34 @@ class CoreNoteCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: theme.cardTheme.color ?? colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: colorScheme.outline.withValues(alpha: 0.2),
-          width: 1.0,
+          color: theme.brightness == Brightness.dark
+              ? Colors.white.withValues(alpha: 0.12)
+              : Colors.white.withValues(alpha: 0.8),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: theme.brightness == Brightness.dark
+                ? Colors.black.withValues(alpha: 0.4)
+                : const Color(0xFF4A2A5E).withValues(alpha: 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: theme.brightness == Brightness.dark
+                ? const Color(0xFFFF6B4A).withValues(alpha: 0.04)
+                : const Color(0xFFFFB26B).withValues(alpha: 0.1),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

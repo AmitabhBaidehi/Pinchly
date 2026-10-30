@@ -44,12 +44,13 @@ class AppTheme {
         centerTitle: false,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 2,
+        shadowColor: const Color(0xFF4A2A5E).withValues(alpha: 0.12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.lightOutline, width: 0.8),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Colors.white, width: 1.5),
         ),
-        color: AppColors.lightSurface,
+        color: AppColors.lightSurface.withValues(alpha: 0.90),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -137,12 +138,13 @@ class AppTheme {
         centerTitle: false,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 3,
+        shadowColor: Colors.black.withValues(alpha: 0.45),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.darkOutline, width: 0.8),
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.12), width: 1.2),
         ),
-        color: AppColors.darkSurface,
+        color: AppColors.darkSurface.withValues(alpha: 0.85),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

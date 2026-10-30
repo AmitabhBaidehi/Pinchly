@@ -676,31 +676,34 @@ class _ContentPreviewScreenState extends ConsumerState<ContentPreviewScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _detectedPlatform,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: colorScheme.onPrimaryContainer,
-                              fontWeight: FontWeight.bold,
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _detectedPlatform,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildStatusChip(theme),
-                        const Spacer(),
-                        IconButton(
-                          icon: const Icon(Icons.edit, size: 20),
-                          onPressed: _showEditUrlDialog,
-                          tooltip: 'Edit URL',
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          _buildStatusChip(theme),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            icon: const Icon(Icons.edit, size: 20),
+                            onPressed: _showEditUrlDialog,
+                            tooltip: 'Edit URL',
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text('Source URL', style: theme.textTheme.labelMedium),
@@ -967,14 +970,20 @@ class _ContentPreviewScreenState extends ConsumerState<ContentPreviewScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.spaceBetween,
                       children: [
-                        const Icon(Icons.auto_awesome, color: Colors.indigo),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text('AI Generation Settings', style: theme.textTheme.titleMedium),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.auto_awesome, color: Colors.indigo),
+                            const SizedBox(width: 8),
+                            Text('AI Generation Settings', style: theme.textTheme.titleMedium),
+                          ],
                         ),
-                        const SizedBox(width: 8),
                         Chip(
                           label: Text(_usedProvider != null
                               ? 'USED: ${_usedProvider!.toUpperCase()}'

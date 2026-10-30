@@ -154,32 +154,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               label: const Text('Analyze URL'),
             ),
             const SizedBox(height: 24),
-            // Two large category cards: Recipes (coral) and Trips (dusk purple)
+            // Two large category cards: Recipes (coral) and Trips (dusk purple) with frosted glass aesthetic
             Row(
               children: <Widget>[
                 Expanded(
                   child: InkWell(
                     key: const Key('home_recipes_card'),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(22),
                     onTap: () => _openLibraryCategory('Recipes'),
                     child: Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF6B4A).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
+                        gradient: LinearGradient(
+                          colors: theme.brightness == Brightness.light
+                              ? [
+                                  const Color(0xFFFF6B4A).withValues(alpha: 0.16),
+                                  const Color(0xFFFFB26B).withValues(alpha: 0.08),
+                                ]
+                              : [
+                                  const Color(0xFFFF6B4A).withValues(alpha: 0.22),
+                                  const Color(0xFF3B214C).withValues(alpha: 0.45),
+                                ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(22),
                         border: Border.all(
-                          color: const Color(0xFFFF6B4A).withValues(alpha: 0.35),
+                          color: theme.brightness == Brightness.light
+                              ? Colors.white
+                              : const Color(0xFFFF6B4A).withValues(alpha: 0.4),
                           width: 1.5,
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF6B4A).withValues(alpha: 0.12),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFF6B4A),
-                              borderRadius: BorderRadius.circular(12),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF6B4A), Color(0xFFFF8E72)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFFF6B4A).withValues(alpha: 0.35),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
                             child: const Icon(
                               Icons.restaurant_menu,
@@ -187,7 +219,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               size: 24,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Text(
                             'Recipes',
                             style: theme.textTheme.titleMedium?.copyWith(
@@ -207,38 +239,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: InkWell(
                     key: const Key('home_trips_card'),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(22),
                     onTap: () => _openLibraryCategory('Trips'),
                     child: Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: (theme.brightness == Brightness.light
-                                ? const Color(0xFF7A5C99)
-                                : const Color(0xFFB79ADB))
-                            .withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
+                        gradient: LinearGradient(
+                          colors: theme.brightness == Brightness.light
+                              ? [
+                                  const Color(0xFF7A5C99).withValues(alpha: 0.16),
+                                  const Color(0xFFD5B6F0).withValues(alpha: 0.08),
+                                ]
+                              : [
+                                  const Color(0xFFB79ADB).withValues(alpha: 0.22),
+                                  const Color(0xFF2E2040).withValues(alpha: 0.5),
+                                ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(22),
                         border: Border.all(
-                          color: (theme.brightness == Brightness.light
-                                  ? const Color(0xFF7A5C99)
-                                  : const Color(0xFFB79ADB))
-                              .withValues(alpha: 0.35),
+                          color: theme.brightness == Brightness.light
+                              ? Colors.white
+                              : const Color(0xFFB79ADB).withValues(alpha: 0.4),
                           width: 1.5,
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF7A5C99).withValues(alpha: 0.12),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: theme.brightness == Brightness.light
-                                  ? const Color(0xFF7A5C99)
-                                  : const Color(0xFFB79ADB),
-                              borderRadius: BorderRadius.circular(12),
+                              gradient: LinearGradient(
+                                colors: theme.brightness == Brightness.light
+                                    ? [const Color(0xFF7A5C99), const Color(0xFF9678B5)]
+                                    : [const Color(0xFFB79ADB), const Color(0xFFD5B6F0)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF7A5C99).withValues(alpha: 0.35),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
                             child: Icon(
                               Icons.place,
@@ -248,7 +306,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               size: 24,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Text(
                             'Trips',
                             style: theme.textTheme.titleMedium?.copyWith(

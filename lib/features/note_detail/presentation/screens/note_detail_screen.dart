@@ -299,16 +299,18 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
             RecipeSection s => Container(
                 decoration: BoxDecoration(
                   color: colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: colorScheme.secondary.withValues(alpha: 0.3),
-                    width: 1.2,
+                    color: theme.brightness == Brightness.dark
+                        ? Colors.white.withValues(alpha: 0.15)
+                        : Colors.white,
+                    width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: colorScheme.secondary.withValues(alpha: 0.06),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: colorScheme.secondary.withValues(alpha: 0.12),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
@@ -476,16 +478,18 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
             ItinerarySection s => Container(
                 decoration: BoxDecoration(
                   color: colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: const Color(0xFF7A5C99).withValues(alpha: 0.3),
-                    width: 1.2,
+                    color: theme.brightness == Brightness.dark
+                        ? Colors.white.withValues(alpha: 0.15)
+                        : Colors.white,
+                    width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF7A5C99).withValues(alpha: 0.06),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: const Color(0xFF7A5C99).withValues(alpha: 0.12),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
