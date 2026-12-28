@@ -33,41 +33,24 @@ class CoreNoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
     final thumbnailUrl = _extractThumbnailUrl();
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? colorScheme.surface,
-        borderRadius: BorderRadius.circular(22),
+        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: theme.brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.12)
-              : Colors.white.withValues(alpha: 0.8),
-          width: 1.2,
+          color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+          width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.brightness == Brightness.dark
-                ? Colors.black.withValues(alpha: 0.4)
-                : const Color(0xFF4A2A5E).withValues(alpha: 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: theme.brightness == Brightness.dark
-                ? const Color(0xFFFF6B4A).withValues(alpha: 0.04)
-                : const Color(0xFFFFB26B).withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,8 +59,8 @@ class CoreNoteCard extends StatelessWidget {
               NoteCoverBanner(
                 imageUrl: thumbnailUrl,
                 category: note.category,
-                height: 130,
-                borderRadius: 20,
+                height: 125,
+                borderRadius: 15,
                 overlayChild: Padding(
                   padding: const EdgeInsets.all(12.0),
                   child: Row(
@@ -85,10 +68,10 @@ class CoreNoteCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(20),
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -103,7 +86,7 @@ class CoreNoteCard extends StatelessWidget {
                               note.category,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -114,13 +97,13 @@ class CoreNoteCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.5),
+                            color: Colors.black.withValues(alpha: 0.65),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.favorite,
-                            color: Colors.redAccent,
-                            size: 14,
+                            Icons.favorite_rounded,
+                            color: Color(0xFFFF2D55),
+                            size: 15,
                           ),
                         ),
                     ],
@@ -130,7 +113,7 @@ class CoreNoteCard extends StatelessWidget {
 
               // Title & Summary Body
               Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(14.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -141,7 +124,8 @@ class CoreNoteCard extends StatelessWidget {
                           child: Text(
                             note.title,
                             style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
                               height: 1.25,
                             ),
                             maxLines: 2,
@@ -150,7 +134,7 @@ class CoreNoteCard extends StatelessWidget {
                         ),
                         if (onDelete != null)
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 20),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFF8E8E93)),
                             onPressed: onDelete,
                             tooltip: 'Delete note',
                             padding: EdgeInsets.zero,
@@ -159,24 +143,24 @@ class CoreNoteCard extends StatelessWidget {
                       ],
                     ),
                     if (note.summary.isNotEmpty) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
                         note.summary,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                          color: const Color(0xFF8E8E93),
                           height: 1.35,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+                            color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Row(
@@ -185,15 +169,15 @@ class CoreNoteCard extends StatelessWidget {
                               Icon(
                                 _getPlatformIcon(note.sourcePlatform),
                                 size: 12,
-                                color: colorScheme.onSurfaceVariant,
+                                color: const Color(0xFF8E8E93),
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 note.sourcePlatform,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
-                                  color: colorScheme.onSurfaceVariant,
+                                  color: Color(0xFF8E8E93),
                                 ),
                               ),
                             ],
@@ -202,9 +186,10 @@ class CoreNoteCard extends StatelessWidget {
                         const Spacer(),
                         Text(
                           _formatDate(note.createdAt),
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 11,
-                            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF8E8E93),
                           ),
                         ),
                       ],
@@ -222,13 +207,13 @@ class CoreNoteCard extends StatelessWidget {
   IconData _getPlatformIcon(String platform) {
     switch (platform.toLowerCase()) {
       case 'youtube':
-        return Icons.play_circle_fill;
+        return Icons.play_circle_fill_rounded;
       case 'instagram':
-        return Icons.camera_alt;
+        return Icons.camera_alt_rounded;
       case 'facebook':
-        return Icons.facebook;
+        return Icons.facebook_rounded;
       default:
-        return Icons.language;
+        return Icons.language_rounded;
     }
   }
 

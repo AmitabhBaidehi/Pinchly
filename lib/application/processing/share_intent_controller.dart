@@ -66,10 +66,11 @@ class ShareIntentController extends Notifier<ShareIntentState> {
 
     if (extractedUrl != null && UrlUtils.isValidWebUrl(extractedUrl)) {
       final normalized = UrlUtils.normalizeUrl(extractedUrl);
+      final accompanyingCaption = UrlUtils.extractAccompanyingText(text, extractedUrl);
       state = state.copyWith(
         sharedUrl: extractedUrl,
         normalizedUrl: normalized,
-        rawSharedText: text,
+        rawSharedText: accompanyingCaption ?? (text != extractedUrl ? text : null),
       );
     } else {
       state = state.copyWith(

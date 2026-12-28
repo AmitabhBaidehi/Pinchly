@@ -14,6 +14,13 @@ class UrlUtils {
     return match?.group(0);
   }
 
+  /// Extracts surrounding caption/text accompanying a URL (e.g. from a shared Instagram post)
+  static String? extractAccompanyingText(String text, String? url) {
+    if (url == null || url.isEmpty) return text.trim().isEmpty ? null : text.trim();
+    final remaining = text.replaceAll(url, '').trim();
+    return remaining.isNotEmpty ? remaining : null;
+  }
+
   static String normalizeUrl(String url) {
     final uri = Uri.tryParse(url.trim());
     if (uri == null) return url.trim();

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinchly/data/ai/gemini_note_provider.dart';
@@ -87,7 +88,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     setState(() {
       _isTestingGeminiKey = false;
-      _geminiTestResult = res.isSuccess ? 'Success: Gemini API connection verified!' : 'Error: ${res.error}';
+      _geminiTestResult = res.isSuccess ? 'Verified' : 'Error';
     });
   }
 
@@ -130,375 +131,648 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     setState(() {
       _isTestingGroqKey = false;
-      _groqTestResult = res.isSuccess ? 'Success: Groq API connection verified!' : 'Error: ${res.error}';
+      _groqTestResult = res.isSuccess ? 'Verified' : 'Error';
     });
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8, top: 18),
+      child: Text(
+        title.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF8E8E93),
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupedCard({required List<Widget> children}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _buildDivider() {
+    return const Padding(
+      padding: EdgeInsets.only(left: 16),
+      child: Divider(height: 1, thickness: 0.5, color: Color(0xFFE5E5EA)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF2F2F7), // iOS System Grouped Background
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: const Text(
+          'Settings',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        centerTitle: false,
+        backgroundColor: const Color(0xFFF2F2F7),
         elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
         children: <Widget>[
-          // 1. AI Generation Mode (Gemini / Groq / Smart Auto / Offline)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.psychology_outlined),
-                      const SizedBox(width: 8),
-                      Text('AI Provider Mode', style: theme.textTheme.titleMedium),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<AiProviderMode>(
-                    initialValue: settings.aiMode,
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
-                    items: AiProviderMode.values.map((mode) {
-                      return DropdownMenuItem(
-                        value: mode,
-                        child: Text(mode.displayName),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) notifier.setAiMode(val);
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Smart Auto: short text -> Groq (fast), long transcript -> Gemini, falls back once if one fails.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
-                  ),
-                  if (settings.aiMode == AiProviderMode.offline) ...[
+          // Section 1: AI Provider Mode
+          _buildSectionHeader('AI Synthesis Mode'),
+          _buildGroupedCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF007AFF).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.auto_awesome, color: Color(0xFF007AFF), size: 18),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Provider Mode',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<AiProviderMode>(
+                      initialValue: settings.aiMode,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        filled: true,
+                        fillColor: const Color(0xFFF9F9FB),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                        ),
+                      ),
+                      items: AiProviderMode.values.map((mode) {
+                        return DropdownMenuItem(
+                          value: mode,
+                          child: Text(mode.displayName, style: const TextStyle(fontSize: 14)),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) notifier.setAiMode(val);
+                      },
+                    ),
                     const SizedBox(height: 8),
-                    Text(
-                      'Local model is not installed. Offline mode will block remote calls.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange.shade800),
+                    const Text(
+                      'Smart Auto uses Groq for fast posts & Gemini for long video transcripts.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF8E8E93)),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 16),
 
-          // 2. Google Gemini API Configuration
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.key_outlined, color: Colors.blue),
-                      const SizedBox(width: 8),
-                      Text('Google Gemini API', style: theme.textTheme.titleMedium),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text('Key status: ', style: theme.textTheme.bodyMedium),
-                      Chip(
-                        label: Text(settings.hasGeminiKey ? 'Configured' : 'Not Configured'),
-                        backgroundColor: settings.hasGeminiKey ? Colors.green.shade100 : Colors.red.shade100,
-                        labelStyle: TextStyle(
-                          color: settings.hasGeminiKey ? Colors.green.shade900 : Colors.red.shade900,
-                          fontWeight: FontWeight.bold,
+          // Section 2: Google Gemini Configuration
+          _buildSectionHeader('Google Gemini API'),
+          _buildGroupedCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.key_rounded, color: Colors.blue, size: 18),
+                            ),
+                            const SizedBox(width: 12),
+                            const Text(
+                              'Gemini 1.5 Flash',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                          ],
                         ),
-                        side: BorderSide.none,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _geminiKeyController,
-                    obscureText: _obscureGeminiKey,
-                    decoration: InputDecoration(
-                      labelText: 'Enter Gemini API Key',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(_obscureGeminiKey ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () => setState(() => _obscureGeminiKey = !_obscureGeminiKey),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      FilledButton(
-                        onPressed: () async {
-                          final key = _geminiKeyController.text.trim();
-                          if (key.isNotEmpty) {
-                            await notifier.saveGeminiApiKey(key);
-                            _geminiKeyController.clear();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Gemini API Key securely saved!')),
-                              );
-                            }
-                          }
-                        },
-                        child: const Text('Save Key'),
-                      ),
-                      const SizedBox(width: 8),
-                      if (settings.hasGeminiKey)
-                        OutlinedButton(
-                          onPressed: () async {
-                            await notifier.deleteGeminiApiKey();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Gemini API Key deleted')),
-                              );
-                            }
-                          },
-                          child: const Text('Delete Key'),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: settings.hasGeminiKey
+                                ? const Color(0xFFE4F9E8)
+                                : const Color(0xFFFFEBEE),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            settings.hasGeminiKey ? 'Active' : 'Missing',
+                            style: TextStyle(
+                              color: settings.hasGeminiKey
+                                  ? const Color(0xFF1E8E3E)
+                                  : const Color(0xFFD93025),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                    ],
-                  ),
-                  const Divider(height: 24),
-                  TextField(
-                    controller: _geminiModelController,
-                    decoration: const InputDecoration(
-                      labelText: 'Gemini Model ID',
-                      hintText: defaultGeminiModel,
-                      border: OutlineInputBorder(),
+                      ],
                     ),
-                    onChanged: (val) => notifier.setGeminiModelId(val),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _isTestingGeminiKey ? null : _testGeminiConnection,
-                    icon: _isTestingGeminiKey
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.network_check),
-                    label: const Text('Test Connection'),
-                  ),
-                  if (_geminiTestResult != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _geminiTestResult!,
-                      style: TextStyle(
-                        color: _geminiTestResult!.startsWith('Success') ? Colors.green.shade800 : colorScheme.error,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const SizedBox(height: 14),
+                    // Elegant Compact Inline Input + Action Icons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _geminiKeyController,
+                            obscureText: _obscureGeminiKey,
+                            style: const TextStyle(fontSize: 14),
+                            decoration: InputDecoration(
+                              hintText: settings.hasGeminiKey ? '••••••••••••••••••••' : 'Paste API Key...',
+                              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF8E8E93)),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              filled: true,
+                              fillColor: const Color(0xFFF9F9FB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureGeminiKey ? Icons.visibility_off : Icons.visibility,
+                                  size: 18,
+                                  color: const Color(0xFF8E8E93),
+                                ),
+                                onPressed: () => setState(() => _obscureGeminiKey = !_obscureGeminiKey),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Save Icon Button (iOS Blue Rounded)
+                        Material(
+                          color: const Color(0xFF007AFF),
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () async {
+                              final key = _geminiKeyController.text.trim();
+                              if (key.isNotEmpty) {
+                                await notifier.saveGeminiApiKey(key);
+                                _geminiKeyController.clear();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Gemini API Key saved!')),
+                                  );
+                                }
+                              }
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.all(9),
+                              child: Icon(Icons.check_rounded, color: Colors.white, size: 20),
+                            ),
+                          ),
+                        ),
+                        if (settings.hasGeminiKey) ...[
+                          const SizedBox(width: 6),
+                          // Delete Icon Button (iOS Red Rounded)
+                          Material(
+                            color: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              side: const BorderSide(color: Color(0xFFFF3B30), width: 1),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () async {
+                                await notifier.deleteGeminiApiKey();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Gemini Key removed')),
+                                  );
+                                }
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.all(9),
+                                child: Icon(Icons.delete_outline_rounded, color: Color(0xFFFF3B30), size: 20),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Test Connection Button Row
+                    Row(
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _isTestingGeminiKey ? null : _testGeminiConnection,
+                          icon: _isTestingGeminiKey
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.cable_rounded, size: 16),
+                          label: Text(_isTestingGeminiKey ? 'Testing...' : 'Test Connection'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF007AFF),
+                            side: const BorderSide(color: Color(0xFF007AFF)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            minimumSize: const Size(0, 36),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                        if (_geminiTestResult != null) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _geminiTestResult == 'Verified'
+                                      ? Icons.check_circle_rounded
+                                      : Icons.error_outline_rounded,
+                                  size: 16,
+                                  color: _geminiTestResult == 'Verified'
+                                      ? const Color(0xFF1E8E3E)
+                                      : const Color(0xFFFF3B30),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    _geminiTestResult!,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: _geminiTestResult == 'Verified'
+                                          ? const Color(0xFF1E8E3E)
+                                          : const Color(0xFFFF3B30),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 16),
 
-          // 3. Groq API Configuration
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.flash_on, color: Colors.deepOrange),
-                      const SizedBox(width: 8),
-                      Text('Groq API Configuration', style: theme.textTheme.titleMedium),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text('Key status: ', style: theme.textTheme.bodyMedium),
-                      Chip(
-                        label: Text(settings.hasGroqKey ? 'Configured' : 'Not Configured'),
-                        backgroundColor: settings.hasGroqKey ? Colors.green.shade100 : Colors.red.shade100,
-                        labelStyle: TextStyle(
-                          color: settings.hasGroqKey ? Colors.green.shade900 : Colors.red.shade900,
-                          fontWeight: FontWeight.bold,
+          // Section 3: Groq Cloud API Configuration
+          _buildSectionHeader('Groq Cloud API'),
+          _buildGroupedCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.deepOrange.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.speed_rounded, color: Colors.deepOrange, size: 18),
+                            ),
+                            const SizedBox(width: 12),
+                            const Text(
+                              'Groq Llama 3.1 (Instant)',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                          ],
                         ),
-                        side: BorderSide.none,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _groqKeyController,
-                    obscureText: _obscureGroqKey,
-                    decoration: InputDecoration(
-                      labelText: 'Enter Groq API Key',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(_obscureGroqKey ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () => setState(() => _obscureGroqKey = !_obscureGroqKey),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      FilledButton(
-                        onPressed: () async {
-                          final key = _groqKeyController.text.trim();
-                          if (key.isNotEmpty) {
-                            await notifier.saveGroqApiKey(key);
-                            _groqKeyController.clear();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Groq API Key securely saved!')),
-                              );
-                            }
-                          }
-                        },
-                        child: const Text('Save Key'),
-                      ),
-                      const SizedBox(width: 8),
-                      if (settings.hasGroqKey)
-                        OutlinedButton(
-                          onPressed: () async {
-                            await notifier.deleteGroqApiKey();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Groq API Key deleted')),
-                              );
-                            }
-                          },
-                          child: const Text('Delete Key'),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: settings.hasGroqKey
+                                ? const Color(0xFFE4F9E8)
+                                : const Color(0xFFFFEBEE),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            settings.hasGroqKey ? 'Active' : 'Missing',
+                            style: TextStyle(
+                              color: settings.hasGroqKey
+                                  ? const Color(0xFF1E8E3E)
+                                  : const Color(0xFFD93025),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                    ],
-                  ),
-                  const Divider(height: 24),
-                  TextField(
-                    controller: _groqModelController,
-                    decoration: const InputDecoration(
-                      labelText: 'Groq Model ID',
-                      hintText: defaultGroqModel,
-                      border: OutlineInputBorder(),
+                      ],
                     ),
-                    onChanged: (val) => notifier.setGroqModelId(val),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _isTestingGroqKey ? null : _testGroqConnection,
-                    icon: _isTestingGroqKey
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.network_check),
-                    label: const Text('Test Connection'),
-                  ),
-                  if (_groqTestResult != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _groqTestResult!,
-                      style: TextStyle(
-                        color: _groqTestResult!.startsWith('Success') ? Colors.green.shade800 : colorScheme.error,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const SizedBox(height: 14),
+                    // Elegant Compact Inline Input + Action Icons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _groqKeyController,
+                            obscureText: _obscureGroqKey,
+                            style: const TextStyle(fontSize: 14),
+                            decoration: InputDecoration(
+                              hintText: settings.hasGroqKey ? '••••••••••••••••••••' : 'Paste API Key...',
+                              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF8E8E93)),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              filled: true,
+                              fillColor: const Color(0xFFF9F9FB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureGroqKey ? Icons.visibility_off : Icons.visibility,
+                                  size: 18,
+                                  color: const Color(0xFF8E8E93),
+                                ),
+                                onPressed: () => setState(() => _obscureGroqKey = !_obscureGroqKey),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Save Icon Button (iOS Blue Rounded)
+                        Material(
+                          color: const Color(0xFF007AFF),
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () async {
+                              final key = _groqKeyController.text.trim();
+                              if (key.isNotEmpty) {
+                                await notifier.saveGroqApiKey(key);
+                                _groqKeyController.clear();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Groq API Key saved!')),
+                                  );
+                                }
+                              }
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.all(9),
+                              child: Icon(Icons.check_rounded, color: Colors.white, size: 20),
+                            ),
+                          ),
+                        ),
+                        if (settings.hasGroqKey) ...[
+                          const SizedBox(width: 6),
+                          // Delete Icon Button (iOS Red Rounded)
+                          Material(
+                            color: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              side: const BorderSide(color: Color(0xFFFF3B30), width: 1),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () async {
+                                await notifier.deleteGroqApiKey();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Groq Key removed')),
+                                  );
+                                }
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.all(9),
+                                child: Icon(Icons.delete_outline_rounded, color: Color(0xFFFF3B30), size: 20),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Test Connection Button Row
+                    Row(
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _isTestingGroqKey ? null : _testGroqConnection,
+                          icon: _isTestingGroqKey
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.cable_rounded, size: 16),
+                          label: Text(_isTestingGroqKey ? 'Testing...' : 'Test Connection'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF007AFF),
+                            side: const BorderSide(color: Color(0xFF007AFF)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            minimumSize: const Size(0, 36),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                        if (_groqTestResult != null) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _groqTestResult == 'Verified'
+                                      ? Icons.check_circle_rounded
+                                      : Icons.error_outline_rounded,
+                                  size: 16,
+                                  color: _groqTestResult == 'Verified'
+                                      ? const Color(0xFF1E8E3E)
+                                      : const Color(0xFFFF3B30),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    _groqTestResult!,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: _groqTestResult == 'Verified'
+                                          ? const Color(0xFF1E8E3E)
+                                          : const Color(0xFFFF3B30),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 16),
 
-          // 4. Privacy & Per-Provider AI Consent
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.privacy_tip_outlined),
-                      const SizedBox(width: 8),
-                      Text('Privacy & Cloud AI Consent', style: theme.textTheme.titleMedium),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    title: const Text('Always allow sending content to Google Gemini API'),
-                    subtitle: const Text('Sends title, description, and transcripts to Google for synthesis.'),
-                    value: settings.geminiConsentGranted,
-                    onChanged: (val) => notifier.setGeminiConsent(val),
-                  ),
-                  const Divider(),
-                  SwitchListTile(
-                    title: const Text('Always allow sending content to Groq API'),
-                    subtitle: const Text('Sends title, description, and transcripts to Groq Cloud for fast synthesis.'),
-                    value: settings.groqConsentGranted,
-                    onChanged: (val) => notifier.setGroqConsent(val),
-                  ),
-                ],
+          // Section 4: Privacy & AI Consent
+          _buildSectionHeader('Privacy & AI Consent'),
+          _buildGroupedCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Google Gemini API Consent', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                          SizedBox(height: 2),
+                          Text('Allow sending web metadata for note synthesis', style: TextStyle(fontSize: 12, color: Color(0xFF8E8E93))),
+                        ],
+                      ),
+                    ),
+                    CupertinoSwitch(
+                      value: settings.geminiConsentGranted,
+                      activeTrackColor: const Color(0xFF34C759),
+                      onChanged: (val) => notifier.setGeminiConsent(val),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              _buildDivider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Groq Cloud API Consent', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                          SizedBox(height: 2),
+                          Text('Allow fast synthesis on Groq LPU', style: TextStyle(fontSize: 12, color: Color(0xFF8E8E93))),
+                        ],
+                      ),
+                    ),
+                    CupertinoSwitch(
+                      value: settings.groqConsentGranted,
+                      activeTrackColor: const Color(0xFF34C759),
+                      onChanged: (val) => notifier.setGroqConsent(val),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
 
-          // 5. Default Output Language
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.language_outlined),
-                      const SizedBox(width: 8),
-                      Text('Default Language', style: theme.textTheme.titleMedium),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: settings.language,
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
-                    items: const [
-                      DropdownMenuItem(value: 'en', child: Text('English')),
-                      DropdownMenuItem(value: 'hi', child: Text('Hindi (Devanagari)')),
-                      DropdownMenuItem(value: 'hinglish', child: Text('Hinglish (Hindi in Latin script)')),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) notifier.setLanguage(val);
-                    },
-                  ),
-                ],
+          // Section 5: Language Preference
+          _buildSectionHeader('Language'),
+          _buildGroupedCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Default Note Language', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: settings.language,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        filled: true,
+                        fillColor: const Color(0xFFF9F9FB),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+                        ),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'en', child: Text('English', style: TextStyle(fontSize: 14))),
+                        DropdownMenuItem(value: 'hi', child: Text('Hindi (हिन्दी)', style: TextStyle(fontSize: 14))),
+                        DropdownMenuItem(value: 'hinglish', child: Text('Hinglish (Conversational)', style: TextStyle(fontSize: 14))),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) notifier.setLanguage(val);
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
+
           const SizedBox(height: 32),
           Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
+                const Text(
                   'Developed with ',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-                  ),
+                  style: TextStyle(fontSize: 13, color: Color(0xFF8E8E93)),
                 ),
                 const Icon(
                   Icons.favorite,
                   size: 14,
-                  color: Color(0xFFFF6B4A),
+                  color: Color(0xFFFF3B30),
                 ),
-                Text(
+                const Text(
                   ' by Amitabh Baidehi',
-                  style: theme.textTheme.labelMedium?.copyWith(
+                  style: TextStyle(
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: Color(0xFF8E8E93),
                   ),
                 ),
               ],

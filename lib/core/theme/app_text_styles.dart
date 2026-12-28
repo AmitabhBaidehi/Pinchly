@@ -5,71 +5,87 @@ class AppTextStyles {
   AppTextStyles._();
 
   static TextTheme textTheme(Color primaryColor, Color secondaryColor) {
-    // Primary font: Plus Jakarta Sans for headings & titles
-    // Secondary font: Inter for body & captions
-    // Graceful fallback to system sans-serif if offline
-    final baseHeadings = GoogleFonts.plusJakartaSansTextTheme();
-    final baseBody = GoogleFonts.interTextTheme();
+    // Apple iOS Typography: Clean, crisp, high legibility (Inter/SF Pro aesthetic)
+    final base = GoogleFonts.interTextTheme();
 
     return TextTheme(
-      displayLarge: baseHeadings.displayLarge?.copyWith(
+      displayLarge: base.displayLarge?.copyWith(
         fontWeight: FontWeight.w700,
+        letterSpacing: -0.8,
         color: primaryColor,
       ),
-      displayMedium: baseHeadings.displayMedium?.copyWith(
+      displayMedium: base.displayMedium?.copyWith(
         fontWeight: FontWeight.w700,
+        letterSpacing: -0.6,
         color: primaryColor,
       ),
-      displaySmall: baseHeadings.displaySmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: primaryColor,
-      ),
-      headlineLarge: baseHeadings.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: primaryColor,
-      ),
-      headlineMedium: baseHeadings.headlineMedium?.copyWith(
+      displaySmall: base.displaySmall?.copyWith(
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
         color: primaryColor,
       ),
-      headlineSmall: baseHeadings.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: primaryColor,
-      ),
-      titleLarge: baseHeadings.titleLarge?.copyWith(
+      headlineLarge: base.headlineLarge?.copyWith(
         fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
         color: primaryColor,
       ),
-      titleMedium: baseHeadings.titleMedium?.copyWith(
+      headlineMedium: base.headlineMedium?.copyWith(
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
         color: primaryColor,
       ),
-      titleSmall: baseHeadings.titleSmall?.copyWith(
+      headlineSmall: base.headlineSmall?.copyWith(
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.3,
         color: primaryColor,
       ),
-      bodyLarge: baseBody.bodyLarge?.copyWith(
+      titleLarge: base.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        fontSize: 20,
+        color: primaryColor,
+      ),
+      titleMedium: base.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+        fontSize: 16,
+        color: primaryColor,
+      ),
+      titleSmall: base.titleSmall?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+        color: primaryColor,
+      ),
+      bodyLarge: base.bodyLarge?.copyWith(
         fontWeight: FontWeight.w400,
+        fontSize: 16,
+        letterSpacing: -0.2,
         color: primaryColor,
       ),
-      bodyMedium: baseBody.bodyMedium?.copyWith(
+      bodyMedium: base.bodyMedium?.copyWith(
         fontWeight: FontWeight.w400,
+        fontSize: 14,
+        letterSpacing: -0.1,
         color: primaryColor,
       ),
-      bodySmall: baseBody.bodySmall?.copyWith(
+      bodySmall: base.bodySmall?.copyWith(
         fontWeight: FontWeight.w400,
+        fontSize: 12,
         color: secondaryColor,
       ),
-      labelLarge: baseBody.labelLarge?.copyWith(
+      labelLarge: base.labelLarge?.copyWith(
         fontWeight: FontWeight.w600,
+        fontSize: 14,
         color: primaryColor,
       ),
-      labelMedium: baseBody.labelMedium?.copyWith(
+      labelMedium: base.labelMedium?.copyWith(
         fontWeight: FontWeight.w500,
+        fontSize: 12,
         color: secondaryColor,
       ),
-      labelSmall: baseBody.labelSmall?.copyWith(
+      labelSmall: base.labelSmall?.copyWith(
         fontWeight: FontWeight.w500,
+        fontSize: 11,
         color: secondaryColor,
       ),
     );

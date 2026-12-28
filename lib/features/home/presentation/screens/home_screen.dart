@@ -18,6 +18,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final TextEditingController _urlController = TextEditingController();
   String? _detectedPlatform;
   bool _isValidUrl = false;
+  String? _sharedCaptionFromClipboard;
 
   @override
   void initState() {
@@ -47,8 +48,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
     if (text != null && text.trim().isNotEmpty) {
-      _urlController.text = text.trim();
-      _onUrlChanged(text.trim());
+      final extractedUrl = UrlUtils.extractFirstUrl(text);
+      if (extractedUrl != null && UrlUtils.isValidWebUrl(extractedUrl)) {
+        _urlController.text = extractedUrl;
+        _onUrlChanged(extractedUrl);
+        final extraText = UrlUtils.extractAccompanyingText(text, extractedUrl);
+        if (extraText != null && extraText.isNotEmpty) {
+          _sharedCaptionFromClipboard = extraText;
+        }
+      } else {
+        _urlController.text = text.trim();
+        _onUrlChanged(text.trim());
+      }
     }
   }
 
@@ -59,7 +70,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       '/preview',
       extra: <String, dynamic>{
         'initialUrl': url,
-        'sharedDescription': null,
+        'sharedDescription': _sharedCaptionFromClipboard,
       },
     );
   }
@@ -72,15 +83,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final libraryState = ref.watch(libraryControllerProvider);
 
+    // Dynamic category counts
     final recipeCount = libraryState.notes
         .where((n) => n.category.toLowerCase() == 'recipe')
         .length;
     final tripsCount = libraryState.notes.where((n) {
       final cat = n.category.toLowerCase();
       return cat == 'travel' || cat == 'trip';
+    }).length;
+    final techCount = libraryState.notes.where((n) {
+      final cat = n.category.toLowerCase();
+      return cat == 'directory' || cat.contains('tech') || cat.contains('tool');
+    }).length;
+    final productivityCount = libraryState.notes
+        .where((n) => n.category.toLowerCase() == 'productivity')
+        .length;
+    final tutorialCount = libraryState.notes.where((n) {
+      final cat = n.category.toLowerCase();
+      return cat == 'tutorial' || cat == 'educational';
     }).length;
 
     // Listen for incoming share intents and navigate to preview
@@ -100,285 +123,582 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pinchly'),
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              'Pinch the good stuff from videos and web pages',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _urlController,
-              decoration: InputDecoration(
-                hintText: 'Paste video or webpage URL (e.g. YouTube)',
-                prefixIcon: const Icon(Icons.link),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.content_paste),
-                  onPressed: _pasteFromClipboard,
-                  tooltip: 'Paste from clipboard',
-                ),
-              ),
-              onChanged: _onUrlChanged,
-            ),
-            if (_detectedPlatform != null) ...[
-              const SizedBox(height: 8),
+      backgroundColor: isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const SizedBox(height: 4),
+              // BRANDING HEADER & LOGO
+              _buildBrandHeader(context, isDark),
+              const SizedBox(height: 20),
+
+              // URL INPUT & ANALYZE ACTION CARD
+              _buildUrlInputSection(context, isDark),
+              const SizedBox(height: 24),
+
+              // CATEGORIES HEADER
               Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 16,
-                    color: colorScheme.secondary,
-                  ),
-                  const SizedBox(width: 6),
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
                   Text(
-                    'Detected Platform: $_detectedPlatform',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colorScheme.secondary,
-                      fontWeight: FontWeight.w600,
+                    'Explore Collections',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => _openLibraryCategory('All'),
+                    child: const Text(
+                      'See All',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF007AFF),
+                      ),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+
+              // HORIZONTAL CATEGORIES
+              SizedBox(
+                height: 116,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  clipBehavior: Clip.none,
+                  children: [
+                    _buildCategoryCard(
+                      title: 'Recipes',
+                      count: recipeCount,
+                      icon: Icons.restaurant_rounded,
+                      accentColor: const Color(0xFFFF9500),
+                      isDark: isDark,
+                      onTap: () => _openLibraryCategory('Recipes'),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildCategoryCard(
+                      title: 'Trips',
+                      count: tripsCount,
+                      icon: Icons.flight_takeoff_rounded,
+                      accentColor: const Color(0xFF007AFF),
+                      isDark: isDark,
+                      onTap: () => _openLibraryCategory('Trips'),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildCategoryCard(
+                      title: 'Tech & Tools',
+                      count: techCount,
+                      icon: Icons.code_rounded,
+                      accentColor: const Color(0xFF5856D6),
+                      isDark: isDark,
+                      onTap: () => _openLibraryCategory('Tech & Tools'),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildCategoryCard(
+                      title: 'Productivity',
+                      count: productivityCount,
+                      icon: Icons.bolt_rounded,
+                      accentColor: const Color(0xFF34C759),
+                      isDark: isDark,
+                      onTap: () => _openLibraryCategory('Productivity'),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildCategoryCard(
+                      title: 'Tutorials',
+                      count: tutorialCount,
+                      icon: Icons.school_rounded,
+                      accentColor: const Color(0xFFAF52DE),
+                      isDark: isDark,
+                      onTap: () => _openLibraryCategory('Tutorials'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+
+              // RECENT NOTES HEADER
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text(
+                    'Recent Notes',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                  if (libraryState.notes.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${libraryState.notes.length} saved',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? const Color(0xFF8E8E93) : const Color(0xFF636366),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // RECENT NOTES LIST
+              RecentNotesList(
+                notes: libraryState.notes.take(6).toList(),
+                onNoteTap: (note) async {
+                  await context.push('/note/${note.id}');
+                  await ref.read(libraryControllerProvider.notifier).loadNotes();
+                },
+              ),
+              const SizedBox(height: 32),
+
+              // BRAND FOOTER
+              Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      'Pinchly • Made with ',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? const Color(0xFF8E8E93) : const Color(0xFFA2A2A7),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.favorite_rounded,
+                      size: 13,
+                      color: Color(0xFFFF3B30),
+                    ),
+                    Text(
+                      ' by Amitabh Baidehi',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? const Color(0xFF8E8E93) : const Color(0xFFA2A2A7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- BRAND LOGO & HEADER COMPONENT ---
+  Widget _buildBrandHeader(BuildContext context, bool isDark) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Pinchly Logo App Mark
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF007AFF),
+                Color(0xFF5856D6),
+                Color(0xFFAF52DE),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF5856D6).withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _isValidUrl ? _onAnalyze : null,
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Analyze URL'),
+          ),
+          child: const Center(
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: Colors.white,
+              size: 26,
             ),
-            const SizedBox(height: 24),
-            // Two large category cards: Recipes (coral) and Trips (dusk purple) with frosted glass aesthetic
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: InkWell(
-                    key: const Key('home_recipes_card'),
-                    borderRadius: BorderRadius.circular(22),
-                    onTap: () => _openLibraryCategory('Recipes'),
-                    child: Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: theme.brightness == Brightness.light
-                              ? [
-                                  const Color(0xFFFF6B4A).withValues(alpha: 0.16),
-                                  const Color(0xFFFFB26B).withValues(alpha: 0.08),
-                                ]
-                              : [
-                                  const Color(0xFFFF6B4A).withValues(alpha: 0.22),
-                                  const Color(0xFF3B214C).withValues(alpha: 0.45),
-                                ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: theme.brightness == Brightness.light
-                              ? Colors.white
-                              : const Color(0xFFFF6B4A).withValues(alpha: 0.4),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFFF6B4A).withValues(alpha: 0.12),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF6B4A), Color(0xFFFF8E72)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFFF6B4A).withValues(alpha: 0.35),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.restaurant_menu,
-                              color: Color(0xFF231530),
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Recipes',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$recipeCount saved',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        // Brand Title & Tagline
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Pinchly',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                      color: isDark ? Colors.white : const Color(0xFF1C1C1E),
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: InkWell(
-                    key: const Key('home_trips_card'),
-                    borderRadius: BorderRadius.circular(22),
-                    onTap: () => _openLibraryCategory('Trips'),
-                    child: Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: theme.brightness == Brightness.light
-                              ? [
-                                  const Color(0xFF7A5C99).withValues(alpha: 0.16),
-                                  const Color(0xFFD5B6F0).withValues(alpha: 0.08),
-                                ]
-                              : [
-                                  const Color(0xFFB79ADB).withValues(alpha: 0.22),
-                                  const Color(0xFF2E2040).withValues(alpha: 0.5),
-                                ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: theme.brightness == Brightness.light
-                              ? Colors.white
-                              : const Color(0xFFB79ADB).withValues(alpha: 0.4),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF7A5C99).withValues(alpha: 0.12),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: theme.brightness == Brightness.light
-                                    ? [const Color(0xFF7A5C99), const Color(0xFF9678B5)]
-                                    : [const Color(0xFFB79ADB), const Color(0xFFD5B6F0)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF7A5C99).withValues(alpha: 0.35),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.place,
-                              color: theme.brightness == Brightness.light
-                                  ? Colors.white
-                                  : const Color(0xFF231530),
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Trips',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$tripsCount saved',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF007AFF).withValues(alpha: isDark ? 0.25 : 0.12),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 28),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Text(
-                  'Recent notes',
-                  style: theme.textTheme.titleLarge,
-                ),
-                if (libraryState.notes.isNotEmpty)
-                  Text(
-                    '${libraryState.notes.length} saved',
-                    style: theme.textTheme.labelMedium,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            RecentNotesList(
-              notes: libraryState.notes.take(5).toList(),
-              onNoteTap: (note) async {
-                await context.push('/note/${note.id}');
-                await ref.read(libraryControllerProvider.notifier).loadNotes();
-              },
-            ),
-            const SizedBox(height: 32),
-            Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    'Developed with ',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.favorite,
-                    size: 14,
-                    color: Color(0xFFFF6B4A),
-                  ),
-                  Text(
-                    ' by Amitabh Baidehi',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurfaceVariant,
+                    child: const Text(
+                      'AI BRAIN',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                        color: Color(0xFF007AFF),
+                      ),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 2),
+              Text(
+                'Extract actionable notes from video & web',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: isDark ? const Color(0xFF8E8E93) : const Color(0xFF636366),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // --- URL INPUT & ACTION COMPONENT ---
+  Widget _buildUrlInputSection(BuildContext context, bool isDark) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+          width: 1.0,
+        ),
+        boxShadow: isDark
+            ? []
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Inner text field container
+          Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
+              borderRadius: BorderRadius.circular(14),
             ),
-            const SizedBox(height: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.link_rounded,
+                  color: Color(0xFF007AFF),
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _urlController,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Paste video or webpage link...',
+                      hintStyle: TextStyle(
+                        fontSize: 14,
+                        color: isDark ? const Color(0xFF8E8E93) : const Color(0xFF98989D),
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onChanged: _onUrlChanged,
+                  ),
+                ),
+                if (_urlController.text.isNotEmpty)
+                  GestureDetector(
+                    onTap: () {
+                      _urlController.clear();
+                      _onUrlChanged('');
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.cancel_rounded,
+                        size: 18,
+                        color: isDark ? const Color(0xFF8E8E93) : const Color(0xFFA2A2A7),
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 4),
+                // Quick Paste Pill
+                GestureDetector(
+                  onTap: _pasteFromClipboard,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF3A3A3C) : Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: isDark
+                          ? []
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.content_paste_rounded,
+                          size: 14,
+                          color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Paste',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_detectedPlatform != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 14,
+                  color: Color(0xFF34C759),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Detected source: ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? const Color(0xFF8E8E93) : const Color(0xFF636366),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF34C759).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    _detectedPlatform!.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF34C759),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
+          const SizedBox(height: 12),
+          // Analyze Button with Apple style elevation & gradient
+          Container(
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: _isValidUrl
+                  ? const LinearGradient(
+                      colors: [Color(0xFF007AFF), Color(0xFF5856D6)],
+                    )
+                  : null,
+              color: _isValidUrl
+                  ? null
+                  : (isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA)),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: _isValidUrl
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF007AFF).withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : [],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: _isValidUrl ? _onAnalyze : null,
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 19,
+                        color: _isValidUrl
+                            ? Colors.white
+                            : (isDark ? const Color(0xFF636366) : const Color(0xFF8E8E93)),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Analyze Content',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: _isValidUrl
+                              ? Colors.white
+                              : (isDark ? const Color(0xFF636366) : const Color(0xFF8E8E93)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- SLEEK APPLE STYLE CATEGORY CARD ---
+  Widget _buildCategoryCard({
+    required String title,
+    required int count,
+    required IconData icon,
+    required Color accentColor,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      width: 120,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+          width: 1.0,
+        ),
+        boxShadow: isDark
+            ? []
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: accentColor,
+                        size: 20,
+                      ),
+                    ),
+                    Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                      ),
+                    ),
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      count == 1 ? '1 item' : '$count items',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? const Color(0xFF8E8E93) : const Color(0xFF8E8E93),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

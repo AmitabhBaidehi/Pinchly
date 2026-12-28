@@ -5,50 +5,24 @@ import 'package:pinchly/core/result.dart';
 import 'package:pinchly/core/utils/url_utils.dart';
 import 'package:pinchly/data/extractors/dio_client_provider.dart';
 import 'package:pinchly/data/extractors/extractor_registry.dart';
+import 'package:pinchly/data/services/thumbnail_ocr_service.dart';
 import 'package:pinchly/domain/entities/extracted_content.dart';
 import 'package:pinchly/domain/entities/note.dart';
 import 'package:pinchly/domain/entities/processing_state.dart';
 
-class AnalyzeUrlState {
-  const AnalyzeUrlState({
-    this.processingState = ProcessingState.received,
-    this.extractedContent,
-    this.errorMessage,
-    this.url = '',
-    this.normalizedUrl = '',
-    this.platform = SourcePlatform.other,
-  });
-
-  final ProcessingState processingState;
-  final ExtractedContent? extractedContent;
-  final String? errorMessage;
-  final String url;
-  final String normalizedUrl;
-  final SourcePlatform platform;
-
-  AnalyzeUrlState copyWith({
-    ProcessingState? processingState,
-    ExtractedContent? extractedContent,
-    String? errorMessage,
-    String? url,
-    String? normalizedUrl,
-    SourcePlatform? platform,
-  }) {
-    return AnalyzeUrlState(
-      processingState: processingState ?? this.processingState,
-      extractedContent: extractedContent ?? this.extractedContent,
-      errorMessage: errorMessage,
-      url: url ?? this.url,
-      normalizedUrl: normalizedUrl ?? this.normalizedUrl,
-      platform: platform ?? this.platform,
-    );
-  }
-}
+final thumbnailOcrServiceProvider = Provider<ThumbnailOcrService>((ref) {
+  final client = ref.watch(dioClientProvider);
+  return ThumbnailOcrService(client: client);
+});
 
 class AnalyzeUrlUseCase {
-  AnalyzeUrlUseCase({required this.registry});
+  AnalyzeUrlUseCase({
+    required this.registry,
+    required this.ocrService,
+  });
 
   final ExtractorRegistry registry;
+  final ThumbnailOcrService ocrService;
 
   Future<Result<ExtractedContent>> execute({
     required String rawUrl,
@@ -79,8 +53,38 @@ class AnalyzeUrlUseCase {
     final result = await extractor.extract(uri, cancelToken: cancelToken);
 
     if (result.isOk) {
+      var content = result.value;
+
+      // 3. ZERO-CLICK AUTOMATED THUMBNAIL OCR:
+      // If the content has a thumbnail (video poster/cover), automatically run OCR in background
+      // to extract on-screen recipe ingredients, tips, or steps without requiring user clicks!
+      if (content.thumbnailUrl != null && content.thumbnailUrl!.isNotEmpty) {
+        try {
+          final ocrText = await ocrService.extractTextFromImageUrl(
+            content.thumbnailUrl!,
+            cancelToken: cancelToken,
+          );
+          if (ocrText != null && ocrText.isNotEmpty) {
+            final existingBody = content.bodyText ?? '';
+            final combinedBody = existingBody.isNotEmpty
+                ? '$existingBody\n\n[Visual Text on Video Cover]:\n$ocrText'
+                : '[Visual Text on Video Cover]:\n$ocrText';
+
+            final updatedOrigins = Map<String, ContentFieldOrigin>.from(content.fieldOrigins);
+            updatedOrigins['bodyText'] = ContentFieldOrigin.extracted;
+
+            content = content.copyWith(
+              bodyText: combinedBody,
+              fieldOrigins: updatedOrigins,
+            );
+          }
+        } catch (_) {
+          // Non-blocking: continue if thumbnail OCR fails
+        }
+      }
+
       onStateChange(ProcessingState.completed);
-      return Result.ok(result.value);
+      return Result.ok(content);
     } else {
       onStateChange(ProcessingState.failed);
       return Result.err(result.error ?? 'Extraction failed');
@@ -104,5 +108,6 @@ class AnalyzeUrlUseCase {
 
 final analyzeUrlUseCaseProvider = Provider<AnalyzeUrlUseCase>((ref) {
   final registry = ref.watch(extractorRegistryProvider);
-  return AnalyzeUrlUseCase(registry: registry);
+  final ocr = ref.watch(thumbnailOcrServiceProvider);
+  return AnalyzeUrlUseCase(registry: registry, ocrService: ocr);
 });

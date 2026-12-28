@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pinchly/core/utils/social_share_formatter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/providers.dart';
@@ -82,21 +83,34 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
 
   Future<void> _copyToClipboard() async {
     if (_note == null) return;
-    final text = '${_note!.title}\n\n${_note!.contentMarkdown}\n\nSource: ${_note!.sourceUrl}';
+    String text;
+    final schema = _parsedSchema;
+    if (schema != null) {
+      text = SocialShareFormatter.formatForShare(schema, sourceUrl: _note!.sourceUrl);
+    } else {
+      text = '${_note!.title}\n\n${_note!.contentMarkdown}\n\nSource: ${_note!.sourceUrl}\n⚡ Organized with Pinchly';
+    }
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Note copied to clipboard')),
+        const SnackBar(content: Text('Formatted note copied to clipboard!')),
       );
     }
   }
 
   Future<void> _shareNote() async {
     if (_note == null) return;
-    final text = '${_note!.title}\n\n${_note!.contentMarkdown}\n\nSource: ${_note!.sourceUrl}';
+    String shareText;
+    final schema = _parsedSchema;
+    if (schema != null) {
+      shareText = SocialShareFormatter.formatForShare(schema, sourceUrl: _note!.sourceUrl);
+    } else {
+      shareText = '${_note!.title}\n\n${_note!.contentMarkdown}\n\nSource: ${_note!.sourceUrl}\n⚡ Organized with Pinchly';
+    }
+
     await SharePlus.instance.share(
       ShareParams(
-        text: text,
+        text: shareText,
         subject: _note!.title,
       ),
     );
@@ -676,13 +690,15 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
                         children: [
                           Row(
                             children: [
-                              Text(tool.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                              const Spacer(),
-                              Chip(
-                                label: Text('${tool.pricing}${tool.verified ? ' (Verified)' : ''}'),
-                                side: BorderSide.none,
-                                padding: EdgeInsets.zero,
+                              Expanded(
+                                child: Text(tool.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                               ),
+                              if (tool.pricing.isNotEmpty && tool.pricing.toLowerCase() != 'unknown')
+                                Chip(
+                                  label: Text('${tool.pricing}${tool.verified ? ' (Verified)' : ''}'),
+                                  side: BorderSide.none,
+                                  padding: EdgeInsets.zero,
+                                ),
                             ],
                           ),
                           if (tool.purpose.isNotEmpty) ...[
@@ -889,36 +905,52 @@ class _NoteDetailScreenState extends ConsumerState<NoteDetailScreen> {
               ],
               for (final section in schema.sections) _renderNativeSection(section, theme),
               if (schema.uncertainties.isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.orange.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                // Only show uncertainties if there is actionable, critical missing info
+                Builder(
+                  builder: (context) {
+                    final meaningfulUncertainties = schema.uncertainties.where((u) {
+                      final lower = u.toLowerCase();
+                      return !lower.contains('not provided') &&
+                          !lower.contains('not specified') &&
+                          !lower.contains('pricing not') &&
+                          !lower.contains('url not') &&
+                          !lower.contains('unknown');
+                    }).toList();
+
+                    if (meaningfulUncertainties.isEmpty) return const SizedBox.shrink();
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.orange.shade200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.warning_amber, size: 18, color: Colors.orange.shade900),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Uncertainties & Missing Information',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange.shade900),
+                          Row(
+                            children: [
+                              Icon(Icons.warning_amber, size: 18, color: Colors.orange.shade900),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Important Notes',
+                                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange.shade900),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 8),
+                          for (final u in meaningfulUncertainties)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2.0),
+                              child: SelectableText('• $u', style: TextStyle(color: Colors.orange.shade900, fontSize: 13)),
+                            ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      for (final u in schema.uncertainties)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2.0),
-                          child: SelectableText('• $u', style: TextStyle(color: Colors.orange.shade900, fontSize: 13)),
-                        ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-                const SizedBox(height: 16),
               ],
               const Divider(height: 24),
               Text(

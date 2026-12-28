@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../app/providers.dart';
 import '../../../../application/usecases/analyze_url_use_case.dart';
@@ -530,6 +532,72 @@ class _ContentPreviewScreenState extends ConsumerState<ContentPreviewScreen> {
     );
   }
 
+  Future<void> _pickAndOcrScreenshot() async {
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(source: ImageSource.gallery);
+      if (image == null) return;
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reading text from screenshot with OCR...')),
+      );
+
+      final inputImage = InputImage.fromFilePath(image.path);
+      final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      final recognizedText = await textRecognizer.processImage(inputImage);
+      await textRecognizer.close();
+
+      final ocrResult = recognizedText.text.trim();
+      if (ocrResult.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No readable text found in this screenshot.')),
+        );
+        return;
+      }
+
+      if (!mounted) return;
+      final existingBody = _extractedContent?.bodyText ?? '';
+      final updatedBody = existingBody.isNotEmpty
+          ? '$existingBody\n\n[OCR Text from Video Screenshot]:\n$ocrResult'
+          : '[OCR Text from Video Screenshot]:\n$ocrResult';
+
+      const manualExtractor = ManualContentExtractor();
+      final updatedContent = manualExtractor.createFromUserText(
+        title: _extractedContent?.title ?? UrlUtils.extractHostOrTitle(_currentUrl),
+        bodyText: updatedBody,
+        description: _extractedContent?.description,
+        sourceUrl: _normalizedUrl,
+      );
+
+      setState(() {
+        _extractedContent = updatedContent;
+        _processingState = ProcessingState.completed;
+        _extractionError = null;
+
+        // Auto-classify category if not set
+        const classifier = ContentClassifier();
+        final classification = classifier.classifyHeuristic(
+          title: updatedContent.title,
+          description: updatedContent.description,
+          bodyText: updatedContent.bodyText,
+          transcriptText: updatedContent.transcriptText,
+        );
+        _selectedCategory ??= classification.category;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Extracted ${ocrResult.split('\n').length} lines from screenshot!')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('OCR failed: $e')),
+      );
+    }
+  }
+
   void _showEditUrlDialog() {
     showDialog<void>(
       context: context,
@@ -956,10 +1024,80 @@ class _ContentPreviewScreenState extends ConsumerState<ContentPreviewScreen> {
             ],
 
             const SizedBox(height: 16),
-            OutlinedButton.icon(
+            if (!_hasExtractableText) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3CD),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFFEEBA)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline_rounded, color: Color(0xFF856404), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Social Media Caption Required',
+                            style: TextStyle(
+                              color: Color(0xFF856404),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Instagram & Facebook restrict auto-crawlers. Tap below to paste the post caption so AI can generate recipes, ingredients, and travel tips.',
+                            style: TextStyle(
+                              color: Color(0xFF856404),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            FilledButton.icon(
               onPressed: _showPasteTextBottomSheet,
-              icon: const Icon(Icons.content_paste),
-              label: const Text('Paste Transcript / Text Manually'),
+              style: !_hasExtractableText
+                  ? FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF007AFF),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    )
+                  : OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+              icon: const Icon(Icons.content_paste_rounded),
+              label: Text(
+                !_hasExtractableText
+                    ? 'Paste Post Caption / Transcript'
+                    : 'Edit / Paste Additional Text',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _pickAndOcrScreenshot,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                side: const BorderSide(color: Color(0xFF007AFF), width: 1.2),
+              ),
+              icon: const Icon(Icons.document_scanner_rounded, color: Color(0xFF007AFF)),
+              label: const Text(
+                'Scan Video Screenshot (OCR Text)',
+                style: TextStyle(
+                  color: Color(0xFF007AFF),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
 
             // 3. AI Note Configuration & Generation
@@ -1050,11 +1188,16 @@ class _ContentPreviewScreenState extends ConsumerState<ContentPreviewScreen> {
                         children: [
                           const Icon(Icons.check_circle, color: Colors.green),
                           const SizedBox(width: 8),
-                          Text('AI Generated Draft Ready', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                          const Spacer(),
+                          Expanded(
+                            child: Text(
+                              'AI Generated Draft Ready',
+                              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                           TextButton(
                             onPressed: () => setState(() => _draftNote = null),
-                            child: const Text('Discard Draft'),
+                            child: const Text('Discard'),
                           ),
                         ],
                       ),

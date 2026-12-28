@@ -33,22 +33,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   List<Note> _filterNotes(List<Note> notes, String category) {
     if (category == 'All') return notes;
-    if (category == 'Recipes') {
-      return notes.where((n) => n.category.toLowerCase() == 'recipe').toList();
-    }
-    if (category == 'Trips') {
-      return notes.where((n) {
-        final cat = n.category.toLowerCase();
+    final target = category.toLowerCase();
+    return notes.where((n) {
+      final cat = n.category.toLowerCase();
+      if (target == 'recipes' || target == 'recipe') {
+        return cat == 'recipe';
+      }
+      if (target == 'trips' || target == 'travel') {
         return cat == 'travel' || cat == 'trip';
-      }).toList();
-    }
-    if (category == 'Other') {
-      return notes.where((n) {
-        final cat = n.category.toLowerCase();
+      }
+      if (target == 'tech & tools' || target == 'directory') {
+        return cat == 'directory' || cat.contains('tech') || cat.contains('tool');
+      }
+      if (target == 'productivity') {
+        return cat == 'productivity';
+      }
+      if (target == 'tutorials' || target == 'tutorial') {
+        return cat == 'tutorial' || cat == 'educational';
+      }
+      if (target == 'other') {
         return cat != 'recipe' && cat != 'travel' && cat != 'trip';
-      }).toList();
-    }
-    return notes;
+      }
+      return cat == target;
+    }).toList();
   }
 
   @override
@@ -93,7 +100,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: <String>['All', 'Recipes', 'Trips', 'Other'].map((category) {
+                children: <String>[
+                  'All',
+                  'Recipes',
+                  'Trips',
+                  'Tech & Tools',
+                  'Productivity',
+                  'Tutorials',
+                  'Other'
+                ].map((category) {
                   final isSelected = state.selectedCategory == category;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8.0),
