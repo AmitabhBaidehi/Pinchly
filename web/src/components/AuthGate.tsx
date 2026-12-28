@@ -10,6 +10,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isLoginRoute = pathname === '/login';
+  const isPublicRoute = isLoginRoute || pathname === '/privacy';
 
   const [checking, setChecking] = useState(true);
   const [allowed, setAllowed] = useState(false);
@@ -17,7 +18,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    if (!isSupabaseConfigured()) {
+    if (!isSupabaseConfigured() || pathname === '/privacy') {
       setAllowed(true);
       setChecking(false);
       return;
@@ -83,7 +84,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     };
   }, [pathname, isLoginRoute, router]);
 
-  if (checking && !isLoginRoute) {
+  if (checking && !isPublicRoute) {
     return (
       <div
         style={{
@@ -105,8 +106,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="appShell">
-      <main className="appMain">{allowed || isLoginRoute ? children : null}</main>
-      {!isLoginRoute && <TabBar />}
+      <main className="appMain">{allowed || isPublicRoute ? children : null}</main>
+      {!isPublicRoute && <TabBar />}
     </div>
   );
 }
