@@ -53,10 +53,15 @@ function PreviewInner() {
       })
       .catch(() => {});
 
+    const settings = loadSettings();
     authedFetch('/api/extract', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: initialUrl, sharedDescription: initialCaption }),
+      body: JSON.stringify({
+        url: initialUrl,
+        sharedDescription: initialCaption,
+        metaAccessToken: settings.metaAccessToken || undefined,
+      }),
     })
       .then(async (res) => {
         const data = await res.json();

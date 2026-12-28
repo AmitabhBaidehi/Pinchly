@@ -147,10 +147,56 @@ async function extractYouTube(url: string, videoId: string): Promise<ExtractedCo
   };
 }
 
+async function fetchMetaOembed(
+  platform: 'Instagram' | 'Facebook',
+  url: string,
+  accessToken: string
+): Promise<{
+  title?: string;
+  author?: string;
+  description?: string;
+  thumbnailUrl?: string;
+} | null> {
+  const endpoint =
+    platform === 'Instagram'
+      ? 'https://graph.facebook.com/v21.0/instagram_oembed'
+      : url.includes('/video') || url.includes('fb.watch') || url.includes('/reel')
+      ? 'https://graph.facebook.com/v21.0/oembed_video'
+      : 'https://graph.facebook.com/v21.0/oembed_post';
+
+  const res = await fetch(
+    `${endpoint}?url=${encodeURIComponent(url)}&access_token=${encodeURIComponent(accessToken)}`,
+    { cache: 'no-store' }
+  );
+  if (!res.ok) return null;
+
+  const data = (await res.json()) as {
+    title?: string;
+    author_name?: string;
+    thumbnail_url?: string;
+    html?: string;
+  };
+
+  let description: string | undefined;
+  if (data.html) {
+    const $h = cheerio.load(data.html);
+    const text = $h.text().replace(/\s+/g, ' ').trim();
+    if (text.length > 10) description = text;
+  }
+
+  return {
+    title: data.title || (data.author_name ? `${platform} by @${data.author_name}` : undefined),
+    author: data.author_name,
+    description,
+    thumbnailUrl: data.thumbnail_url,
+  };
+}
+
 async function extractInstagram(
   url: string,
   canonicalUrl: string,
-  sharedDescription?: string
+  sharedDescription?: string,
+  metaAccessToken?: string
 ): Promise<ExtractedContent> {
   const warnings: string[] = [];
   let title = 'Instagram Post';
@@ -159,9 +205,30 @@ async function extractInstagram(
   let thumbnailUrl: string | undefined;
   let bodyText: string | undefined;
 
+  // 0. Official Meta oEmbed API (if BYOK token or server env is configured)
+  const token = metaAccessToken?.trim() || process.env.META_OEMBED_ACCESS_TOKEN?.trim() || '';
+  if (token) {
+    try {
+      const oembed = await fetchMetaOembed('Instagram', canonicalUrl, token);
+      if (oembed) {
+        if (oembed.title) title = oembed.title;
+        if (oembed.author) author = oembed.author;
+        if (oembed.thumbnailUrl) thumbnailUrl = oembed.thumbnailUrl;
+        if (oembed.description) {
+          bodyText = oembed.description;
+          if (!description) description = oembed.description.slice(0, 320);
+        }
+      } else {
+        warnings.push('Meta oEmbed token could not fetch this post (private or invalid token/permission).');
+      }
+    } catch {
+      warnings.push('Meta oEmbed API request failed; falling back.');
+    }
+  }
+
   // 1. Try public embed/captioned HTML (works for many public Reels & posts without login)
   const shortcodeMatch = canonicalUrl.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
-  if (shortcodeMatch?.[1]) {
+  if (!bodyText && shortcodeMatch?.[1]) {
     const embedUrl = `https://www.instagram.com/p/${shortcodeMatch[1]}/embed/captioned/`;
     try {
       const { text: embedHtml } = await safeFetchText(
@@ -231,7 +298,11 @@ export async function POST(req: Request) {
   if ('errorResponse' in auth) return auth.errorResponse;
 
   try {
-    const body = (await req.json()) as { url?: string; sharedDescription?: string };
+    const body = (await req.json()) as {
+      url?: string;
+      sharedDescription?: string;
+      metaAccessToken?: string;
+    };
     const rawUrl = body.url?.trim() || '';
 
     if (!isValidWebUrl(rawUrl)) {
@@ -253,8 +324,39 @@ export async function POST(req: Request) {
     }
 
     if (platform === 'Instagram') {
-      const ig = await extractInstagram(rawUrl, canonicalUrl, body.sharedDescription);
+      const ig = await extractInstagram(
+        rawUrl,
+        canonicalUrl,
+        body.sharedDescription,
+        body.metaAccessToken
+      );
       return NextResponse.json(ig);
+    }
+
+    if (platform === 'Facebook') {
+      const token =
+        body.metaAccessToken?.trim() || process.env.META_OEMBED_ACCESS_TOKEN?.trim() || '';
+      if (token) {
+        try {
+          const oembed = await fetchMetaOembed('Facebook', canonicalUrl, token);
+          if (oembed) {
+            return NextResponse.json({
+              sourceUrl: rawUrl,
+              canonicalUrl,
+              platform: 'Facebook',
+              title: oembed.title || 'Facebook Post',
+              author: oembed.author,
+              description: oembed.description?.slice(0, 320) || body.sharedDescription?.trim(),
+              bodyText: oembed.description,
+              thumbnailUrl: oembed.thumbnailUrl,
+              status: oembed.description ? 'partial' : 'metadataOnly',
+              warnings: [],
+            } satisfies ExtractedContent);
+          }
+        } catch {
+          // fall through to standard HTML fetch
+        }
+      }
     }
 
     const warnings: string[] = [];

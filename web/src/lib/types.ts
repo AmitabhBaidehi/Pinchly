@@ -93,6 +93,7 @@ export interface PinchlySettings {
   groqModelId: string;
   notionToken: string;
   notionDatabaseId: string;
+  metaAccessToken: string;
   language: string;
 }
 

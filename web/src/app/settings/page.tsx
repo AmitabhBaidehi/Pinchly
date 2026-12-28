@@ -14,6 +14,7 @@ export default function SettingsPage() {
   const [showGemini, setShowGemini] = useState(false);
   const [showGroq, setShowGroq] = useState(false);
   const [showNotion, setShowNotion] = useState(false);
+  const [showMeta, setShowMeta] = useState(false);
   const [saved, setSaved] = useState(false);
   const [origin, setOrigin] = useState('https://your-pinchly-url.vercel.app');
 
@@ -317,6 +318,36 @@ export default function SettingsPage() {
             placeholder="32-character database ID"
             className={styles.input}
           />
+        </div>
+      </section>
+
+      <section className={styles.group}>
+        <h2 className="sectionLabel">Meta oEmbed API (Instagram &amp; Facebook)</h2>
+        <div className={styles.card}>
+          <label htmlFor="meta-token" className={styles.label}>
+            Meta App Access Token (App_ID|Client_Token)
+          </label>
+          <div className={styles.secretRow}>
+            <input
+              id="meta-token"
+              type={showMeta ? 'text' : 'password'}
+              value={settings.metaAccessToken}
+              onChange={(e) => update('metaAccessToken', e.target.value)}
+              placeholder="123456789|abcdef..."
+              className={styles.input}
+            />
+            <button
+              type="button"
+              onClick={() => setShowMeta((v) => !v)}
+              className={styles.eyeBtn}
+              aria-label="Toggle Meta token visibility"
+            >
+              {showMeta ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </div>
+          <p className={styles.helper}>
+            Create a Meta App at developers.facebook.com → add <strong>oEmbed Read</strong> product → paste <code>APP_ID|CLIENT_TOKEN</code> here.
+          </p>
         </div>
       </section>
 

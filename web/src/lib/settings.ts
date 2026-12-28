@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: PinchlySettings = {
   groqModelId: DEFAULT_GROQ_MODEL,
   notionToken: '',
   notionDatabaseId: '',
+  metaAccessToken: '',
   language: 'English',
 };
 
