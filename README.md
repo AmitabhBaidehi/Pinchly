@@ -97,8 +97,8 @@ flowchart LR
 ### Installation & Run
 
 ```bash
-git clone <YOUR_REPO_URL>
-cd <YOUR_REPO_DIR>
+git clone https://github.com/AmitabhBaidehi/Pinchly.git
+cd Pinchly
 flutter pub get
 flutter run
 ```
@@ -139,6 +139,10 @@ flutter test
 - **Test Maintenance Note:** Some existing tests referencing `AnalyzeUrlUseCase` need to be updated to pass the required `ocrService` parameter.
 
 ---
+
+## Suggested GitHub Topics
+
+`flutter`, `dart`, `riverpod`, `drift`, `sqlite`, `ml-kit`, `ocr`, `gemini`, `groq`, `byok`, `local-first`, `knowledge-management`, `android`
 
 ## License
 
