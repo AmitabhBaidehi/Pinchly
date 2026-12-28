@@ -96,6 +96,6 @@ export interface PinchlySettings {
   language: string;
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-export const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+export const DEFAULT_GEMINI_MODEL = '';
+export const DEFAULT_GROQ_MODEL = '';
 export const SMART_AUTO_LENGTH_THRESHOLD = 10_000;

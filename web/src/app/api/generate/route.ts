@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuthenticatedUser } from '@/lib/auth-server';
+import { discoverModels } from '@/lib/model-discovery';
 import {
-  DEFAULT_GEMINI_MODEL,
-  DEFAULT_GROQ_MODEL,
   NOTE_CATEGORIES,
   SMART_AUTO_LENGTH_THRESHOLD,
   type AiProviderMode,
@@ -78,66 +77,110 @@ async function callGroq(
   apiKey: string,
   model: string,
   prompt: { system: string; user: string }
-): Promise<NoteSchema> {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: model || DEFAULT_GROQ_MODEL,
-      temperature: 0.2,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: prompt.system },
-        { role: 'user', content: prompt.user },
-      ],
-    }),
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Groq error (${res.status}): ${errText.slice(0, 180)}`);
-  }
-  const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+): Promise<{ schema: NoteSchema; modelUsed: string }> {
+  const attempt = async (m: string) => {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: m,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: prompt.system },
+          { role: 'user', content: prompt.user },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      const err = new Error(`Groq error (${res.status}): ${errText.slice(0, 180)}`) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
+    }
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) throw new Error('Empty response from Groq.');
+    return parseJsonObject(content);
   };
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error('Empty response from Groq.');
-  return parseJsonObject(content);
+
+  let target = model.trim();
+  if (!target) {
+    target = (await discoverModels('groq', apiKey)).recommended;
+  }
+
+  try {
+    return { schema: await attempt(target), modelUsed: target };
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    if (status === 404 || status === 400) {
+      const discovered = (await discoverModels('groq', apiKey)).recommended;
+      if (discovered && discovered !== target) {
+        return { schema: await attempt(discovered), modelUsed: discovered };
+      }
+    }
+    throw err;
+  }
 }
 
 async function callGemini(
   apiKey: string,
   model: string,
   prompt: { system: string; user: string }
-): Promise<NoteSchema> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model || DEFAULT_GEMINI_MODEL
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+): Promise<{ schema: NoteSchema; modelUsed: string }> {
+  const attempt = async (m: string) => {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      m
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: prompt.system }] },
-      contents: [{ role: 'user', parts: [{ text: prompt.user }] }],
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini error (${res.status}): ${errText.slice(0, 180)}`);
-  }
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: prompt.system }] },
+        contents: [{ role: 'user', parts: [{ text: prompt.user }] }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      const err = new Error(`Gemini error (${res.status}): ${errText.slice(0, 180)}`) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
+    }
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('Empty response from Gemini.');
+    return parseJsonObject(text);
   };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Empty response from Gemini.');
-  return parseJsonObject(text);
+
+  let target = model.trim();
+  if (!target) {
+    target = (await discoverModels('gemini', apiKey)).recommended;
+  }
+
+  try {
+    return { schema: await attempt(target), modelUsed: target };
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    if (status === 404 || status === 400) {
+      const discovered = (await discoverModels('gemini', apiKey)).recommended;
+      if (discovered && discovered !== target) {
+        return { schema: await attempt(discovered), modelUsed: discovered };
+      }
+    }
+    throw err;
+  }
 }
 
 function buildOfflineSchema(content: ExtractedContent, categoryOverride?: string, userNotes?: string): NoteSchema {
@@ -224,14 +267,15 @@ export async function POST(req: Request) {
 
     const runProvider = (p: 'groq' | 'gemini') =>
       p === 'groq'
-        ? callGroq(body.groqApiKey!.trim(), body.groqModelId || DEFAULT_GROQ_MODEL, prompt)
-        : callGemini(body.geminiApiKey!.trim(), body.geminiModelId || DEFAULT_GEMINI_MODEL, prompt);
+        ? callGroq(body.groqApiKey!.trim(), body.groqModelId || '', prompt)
+        : callGemini(body.geminiApiKey!.trim(), body.geminiModelId || '', prompt);
 
     try {
-      const schema = await runProvider(primary);
+      const { schema, modelUsed } = await runProvider(primary);
       return NextResponse.json({
         schema,
         usedProvider: primary,
+        resolvedModel: modelUsed,
         isFallback: false,
       });
     } catch (primaryErr) {
@@ -241,10 +285,11 @@ export async function POST(req: Request) {
 
       if (canFallback) {
         try {
-          const schema = await runProvider(secondary);
+          const { schema, modelUsed } = await runProvider(secondary);
           return NextResponse.json({
             schema,
             usedProvider: secondary,
+            resolvedModel: modelUsed,
             isFallback: true,
             fallbackReason:
               primaryErr instanceof Error ? primaryErr.message : `${primary} failed; used ${secondary}.`,

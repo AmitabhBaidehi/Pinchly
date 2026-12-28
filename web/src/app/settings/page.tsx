@@ -194,7 +194,7 @@ export default function SettingsPage() {
               type="text"
               value={settings.geminiModelId}
               onChange={(e) => update('geminiModelId', e.target.value)}
-              placeholder="gemini-3.8-flash"
+              placeholder="Auto-select latest available model"
               className={styles.input}
               aria-label="Gemini Model ID"
             />
@@ -257,7 +257,7 @@ export default function SettingsPage() {
               type="text"
               value={settings.groqModelId}
               onChange={(e) => update('groqModelId', e.target.value)}
-              placeholder="llama-3.3-70b-versatile"
+              placeholder="Auto-select latest available model"
               className={styles.input}
               aria-label="Groq Model ID"
             />

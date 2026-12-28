@@ -7,7 +7,7 @@ import { AlertTriangle, ArrowLeft, Check, Loader2, Sparkles } from 'lucide-react
 import { authedFetch } from '@/lib/auth-fetch';
 import { schemaToMarkdown } from '@/lib/exporters';
 import { findNoteByNormalizedUrl, upsertNote } from '@/lib/repository';
-import { loadSettings } from '@/lib/settings';
+import { loadSettings, saveSettings } from '@/lib/settings';
 import {
   NOTE_CATEGORIES,
   type ExtractedContent,
@@ -101,7 +101,14 @@ function PreviewInner() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'AI generation failed.');
       setSchema(data.schema as NoteSchema);
-      setUsedProvider(String(data.usedProvider || 'ai'));
+      const used = String(data.usedProvider || 'ai');
+      setUsedProvider(used);
+      if (data.resolvedModel && (used === 'gemini' || used === 'groq')) {
+        const key = used === 'gemini' ? 'geminiModelId' : 'groqModelId';
+        if (settings[key] !== data.resolvedModel) {
+          saveSettings({ ...settings, [key]: String(data.resolvedModel) });
+        }
+      }
       if (data.fallbackReason) setFallbackNote(String(data.fallbackReason));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate note.');
