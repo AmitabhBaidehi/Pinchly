@@ -1,0 +1,112 @@
+import type { NoteRecord, NoteSchema } from './types';
+
+export function schemaToMarkdown(schema: NoteSchema, sourceUrl?: string): string {
+  const lines: string[] = [];
+  lines.push(`# ${schema.title}`);
+  lines.push('');
+  lines.push(`**Category:** ${schema.category}`);
+  if (sourceUrl) lines.push(`**Source:** ${sourceUrl}`);
+  if (schema.tags.length > 0) lines.push(`**Tags:** ${schema.tags.map((t) => `#${t}`).join(' ')}`);
+  lines.push('');
+
+  if (schema.summary) {
+    lines.push('## Summary');
+    lines.push(schema.summary);
+    lines.push('');
+  }
+
+  if (schema.keyTakeaways.length > 0) {
+    lines.push('## Key Takeaways');
+    schema.keyTakeaways.forEach((item) => lines.push(`- ${item}`));
+    lines.push('');
+  }
+
+  for (const section of schema.sections) {
+    lines.push(`## ${section.heading}`);
+    section.items.forEach((item) => lines.push(`- ${item}`));
+    lines.push('');
+  }
+
+  if (schema.actionableNextStep) {
+    lines.push('## Next Step');
+    lines.push(schema.actionableNextStep);
+    lines.push('');
+  }
+
+  return lines.join('\n').trim();
+}
+
+export function formatForNotebookLM(note: NoteRecord): string {
+  const header = [
+    `# ${note.title}`,
+    `Category: ${note.category}`,
+    note.source_platform ? `Platform: ${note.source_platform}` : '',
+    note.source_url ? `Source URL: ${note.source_url}` : '',
+    note.tags.length ? `Tags: ${note.tags.join(', ')}` : '',
+    `Saved: ${new Date(note.created_at).toLocaleDateString()}`,
+    '',
+    '---',
+    '',
+  ]
+    .filter((l, i, arr) => !(l === '' && arr[i - 1] === ''))
+    .join('\n');
+
+  return `${header}${note.content_markdown || note.summary}\n`;
+}
+
+export function downloadTextFile(filename: string, content: string, mime = 'text/markdown;charset=utf-8'): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Copies rich HTML + plain text so pasting into Microsoft OneNote / Google Docs preserves formatting.
+ */
+export async function copyForOneNote(note: NoteRecord): Promise<void> {
+  const safe = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const mdLines = (note.content_markdown || note.summary).split('\n');
+  const htmlBody = mdLines
+    .map((line) => {
+      if (line.startsWith('## ')) return `<h2>${safe(line.slice(3))}</h2>`;
+      if (line.startsWith('# ')) return `<h1>${safe(line.slice(2))}</h1>`;
+      if (line.startsWith('- ')) return `<p>• ${safe(line.slice(2))}</p>`;
+      if (!line.trim()) return '';
+      return `<p>${safe(line)}</p>`;
+    })
+    .join('');
+
+  const html = `<div><h1>${safe(note.title)}</h1><p><strong>Category:</strong> ${safe(
+    note.category
+  )}${note.source_url ? ` · <a href="${safe(note.source_url)}">${safe(note.source_url)}</a>` : ''}</p>${htmlBody}</div>`;
+  const plain = `${note.title}\n${note.source_url ? `${note.source_url}\n` : ''}\n${note.content_markdown || note.summary}`;
+
+  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([plain], { type: 'text/plain' }),
+      }),
+    ]);
+    return;
+  }
+  await navigator.clipboard.writeText(plain);
+}
+
+export function slugifyFilename(title: string): string {
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 60) || 'pinchly-note'
+  );
+}

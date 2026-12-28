@@ -1,0 +1,274 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { requireAuthenticatedUser } from '@/lib/auth-server';
+import {
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GROQ_MODEL,
+  NOTE_CATEGORIES,
+  SMART_AUTO_LENGTH_THRESHOLD,
+  type AiProviderMode,
+  type ExtractedContent,
+  type NoteCategory,
+  type NoteSchema,
+} from '@/lib/types';
+
+const NoteSchemaZod = z.object({
+  title: z.string().min(1),
+  category: z.enum(NOTE_CATEGORIES as [NoteCategory, ...NoteCategory[]]),
+  summary: z.string(),
+  keyTakeaways: z.array(z.string()).default([]),
+  sections: z
+    .array(
+      z.object({
+        heading: z.string(),
+        items: z.array(z.string()),
+      })
+    )
+    .default([]),
+  tags: z.array(z.string()).default([]),
+  actionableNextStep: z.string().optional(),
+});
+
+function buildPrompt(content: ExtractedContent, categoryOverride?: string, userNotes?: string, language = 'English') {
+  const sourceBlob = [
+    `Title: ${content.title}`,
+    `Platform: ${content.platform}`,
+    `URL: ${content.canonicalUrl}`,
+    content.author ? `Author: ${content.author}` : '',
+    content.description ? `Description:\n${content.description}` : '',
+    content.transcriptText ? `Transcript:\n${content.transcriptText}` : '',
+    content.bodyText ? `Body Text:\n${content.bodyText}` : '',
+    userNotes ? `User Notes / Caption:\n${userNotes}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 32_000);
+
+  return {
+    system: `You are Pinchly, an expert knowledge structuring assistant. Convert raw web/video/social content into a crisp, accurate, strictly grounded JSON note in ${language}. Do not invent facts not present in the source.
+Return ONLY valid JSON matching this exact structure:
+{
+  "title": "concise clear title",
+  "category": "one of: ${NOTE_CATEGORIES.join(' | ')}",
+  "summary": "2-3 sentence summary",
+  "keyTakeaways": ["bullet 1", "bullet 2"],
+  "sections": [
+    { "heading": "e.g. Ingredients / Steps / Places / Tools / Concepts", "items": ["item 1", "item 2"] }
+  ],
+  "tags": ["short-tag-1", "short-tag-2"],
+  "actionableNextStep": "one short practical next step"
+}
+${categoryOverride ? `Use category "${categoryOverride}".` : 'Pick the best matching category.'}`,
+    user: sourceBlob,
+  };
+}
+
+function parseJsonObject(raw: string): NoteSchema {
+  const cleaned = raw
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+  const parsed = JSON.parse(cleaned);
+  return NoteSchemaZod.parse(parsed);
+}
+
+async function callGroq(
+  apiKey: string,
+  model: string,
+  prompt: { system: string; user: string }
+): Promise<NoteSchema> {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: model || DEFAULT_GROQ_MODEL,
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: prompt.system },
+        { role: 'user', content: prompt.user },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Groq error (${res.status}): ${errText.slice(0, 180)}`);
+  }
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new Error('Empty response from Groq.');
+  return parseJsonObject(content);
+}
+
+async function callGemini(
+  apiKey: string,
+  model: string,
+  prompt: { system: string; user: string }
+): Promise<NoteSchema> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model || DEFAULT_GEMINI_MODEL
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: prompt.system }] },
+      contents: [{ role: 'user', parts: [{ text: prompt.user }] }],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: 'application/json',
+      },
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Gemini error (${res.status}): ${errText.slice(0, 180)}`);
+  }
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Empty response from Gemini.');
+  return parseJsonObject(text);
+}
+
+function buildOfflineSchema(content: ExtractedContent, categoryOverride?: string, userNotes?: string): NoteSchema {
+  const rawText = [content.description, content.bodyText, content.transcriptText, userNotes]
+    .filter(Boolean)
+    .join('\n');
+  const sentences = rawText
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 25)
+    .slice(0, 5);
+
+  const validCategory = NOTE_CATEGORIES.includes(categoryOverride as NoteCategory)
+    ? (categoryOverride as NoteCategory)
+    : 'General';
+
+  return {
+    title: content.title || 'Saved Link',
+    category: validCategory,
+    summary: sentences[0] || content.description || `Saved from ${content.platform}.`,
+    keyTakeaways: sentences.slice(1, 4),
+    sections: userNotes
+      ? [{ heading: 'Saved Notes', items: [userNotes] }]
+      : [],
+    tags: [content.platform.toLowerCase()],
+  };
+}
+
+export async function POST(req: Request) {
+  const auth = await requireAuthenticatedUser(req);
+  if ('errorResponse' in auth) return auth.errorResponse;
+
+  try {
+    const body = (await req.json()) as {
+      content: ExtractedContent;
+      aiMode?: AiProviderMode;
+      geminiApiKey?: string;
+      geminiModelId?: string;
+      groqApiKey?: string;
+      groqModelId?: string;
+      categoryOverride?: string;
+      userNotes?: string;
+      language?: string;
+    };
+
+    const { content, categoryOverride, userNotes, language = 'English' } = body;
+    const mode: AiProviderMode = body.aiMode || 'smartAuto';
+    const hasGemini = Boolean(body.geminiApiKey?.trim());
+    const hasGroq = Boolean(body.groqApiKey?.trim());
+
+    if (mode === 'offline' || (!hasGemini && !hasGroq)) {
+      return NextResponse.json({
+        schema: buildOfflineSchema(content, categoryOverride, userNotes),
+        usedProvider: 'offline',
+        isFallback: mode !== 'offline',
+        fallbackReason:
+          mode === 'offline'
+            ? undefined
+            : 'No AI API key configured. Saved using offline extractor.',
+      });
+    }
+
+    const totalLen =
+      (content.title?.length || 0) +
+      (content.description?.length || 0) +
+      (content.transcriptText?.length || content.bodyText?.length || 0) +
+      (userNotes?.length || 0);
+
+    let primary: 'groq' | 'gemini' =
+      mode === 'groq'
+        ? 'groq'
+        : mode === 'gemini'
+        ? 'gemini'
+        : totalLen <= SMART_AUTO_LENGTH_THRESHOLD
+        ? 'groq'
+        : 'gemini';
+
+    if (mode === 'smartAuto') {
+      if (primary === 'groq' && !hasGroq && hasGemini) primary = 'gemini';
+      if (primary === 'gemini' && !hasGemini && hasGroq) primary = 'groq';
+    }
+
+    const prompt = buildPrompt(content, categoryOverride, userNotes, language);
+
+    const runProvider = (p: 'groq' | 'gemini') =>
+      p === 'groq'
+        ? callGroq(body.groqApiKey!.trim(), body.groqModelId || DEFAULT_GROQ_MODEL, prompt)
+        : callGemini(body.geminiApiKey!.trim(), body.geminiModelId || DEFAULT_GEMINI_MODEL, prompt);
+
+    try {
+      const schema = await runProvider(primary);
+      return NextResponse.json({
+        schema,
+        usedProvider: primary,
+        isFallback: false,
+      });
+    } catch (primaryErr) {
+      const secondary: 'groq' | 'gemini' = primary === 'groq' ? 'gemini' : 'groq';
+      const canFallback =
+        (secondary === 'groq' && hasGroq) || (secondary === 'gemini' && hasGemini);
+
+      if (canFallback) {
+        try {
+          const schema = await runProvider(secondary);
+          return NextResponse.json({
+            schema,
+            usedProvider: secondary,
+            isFallback: true,
+            fallbackReason:
+              primaryErr instanceof Error ? primaryErr.message : `${primary} failed; used ${secondary}.`,
+          });
+        } catch (secondaryErr) {
+          return NextResponse.json(
+            {
+              error:
+                secondaryErr instanceof Error ? secondaryErr.message : 'Both AI providers failed.',
+            },
+            { status: 502 }
+          );
+        }
+      }
+
+      return NextResponse.json(
+        { error: primaryErr instanceof Error ? primaryErr.message : 'AI generation failed.' },
+        { status: 502 }
+      );
+    }
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Invalid generation request.' },
+      { status: 400 }
+    );
+  }
+}

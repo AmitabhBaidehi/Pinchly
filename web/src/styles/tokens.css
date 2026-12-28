@@ -1,0 +1,104 @@
+/*
+ * Pinchly Design Tokens
+ * Mapped directly from lib/core/theme/app_colors.dart (Apple iOS Clean Light & Dark)
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Apple iOS Clean Light Palette */
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface-variant: #e5e5ea;
+  --surface-elevated: rgba(255, 255, 255, 0.86);
+  --outline: #d1d1d6;
+  --hairline: rgba(60, 60, 67, 0.14);
+
+  --primary: #007aff;
+  --primary-hover: #0066d6;
+  --on-primary: #ffffff;
+  --primary-soft: #e5f1ff;
+  --primary-soft-ink: #004085;
+
+  --secondary: #5856d6;
+  --secondary-soft: #ebebfa;
+  --secondary-soft-ink: #2c2a80;
+
+  --tertiary: #34c759;
+  --tertiary-soft: #e8f9ed;
+  --tertiary-soft-ink: #0d5e22;
+
+  --recipe: #ff9500;
+  --recipe-soft: #fff4e5;
+  --recipe-soft-ink: #995800;
+  --trip: #007aff;
+  --tech: #5856d6;
+
+  --text-primary: #000000;
+  --text-secondary: #6c6c70;
+  --text-tertiary: #8e8e93;
+
+  --success: #34c759;
+  --error: #ff3b30;
+  --error-soft: #ffeceb;
+  --warning: #ff9500;
+
+  /* Geometry & Motion */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.03);
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+  --tabbar-height: 64px;
+  --max-content-width: 720px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-variant: #2c2c2e;
+    --surface-elevated: rgba(28, 28, 30, 0.86);
+    --outline: #3a3a3c;
+    --hairline: rgba(255, 255, 255, 0.12);
+
+    --primary: #0a84ff;
+    --primary-hover: #2f96ff;
+    --on-primary: #ffffff;
+    --primary-soft: #003875;
+    --primary-soft-ink: #d0e6ff;
+
+    --secondary: #5e5ce6;
+    --secondary-soft: #2e2c78;
+    --secondary-soft-ink: #e0e0ff;
+
+    --tertiary: #30d158;
+    --tertiary-soft: #104c20;
+    --tertiary-soft-ink: #d2f7dc;
+
+    --recipe: #ff9f0a;
+    --recipe-soft: #3a2700;
+    --recipe-soft-ink: #ffd280;
+    --trip: #0a84ff;
+    --tech: #5e5ce6;
+
+    --text-primary: #ffffff;
+    --text-secondary: #aeaeb2;
+    --text-tertiary: #8e8e93;
+
+    --success: #30d158;
+    --error: #ff453a;
+    --error-soft: #3b1210;
+    --warning: #ff9f0a;
+
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04);
+    --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+}
