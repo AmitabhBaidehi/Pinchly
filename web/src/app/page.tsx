@@ -10,11 +10,12 @@ import {
   Compass,
   Cpu,
   GraduationCap,
+  LogOut,
   Utensils,
   Zap,
 } from 'lucide-react';
 import { listNotes } from '@/lib/repository';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import type { NoteRecord } from '@/lib/types';
 import {
   detectPlatform,
@@ -31,9 +32,16 @@ export default function HomePage() {
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [pasteNotice, setPasteNotice] = useState('');
+  const [userEmail, setUserEmail] = useState('');
 
   useEffect(() => {
     let active = true;
+    const client = getSupabaseClient();
+    if (client) {
+      client.auth.getUser().then(({ data }) => {
+        if (active) setUserEmail(data.user?.email || '');
+      });
+    }
     listNotes()
       .then((data) => {
         if (active) setNotes(data);
@@ -46,6 +54,13 @@ export default function HomePage() {
       active = false;
     };
   }, []);
+
+  async function handleSignOut() {
+    const client = getSupabaseClient();
+    if (!client) return;
+    await client.auth.signOut();
+    router.replace('/login');
+  }
 
   const isValid = isValidWebUrl(urlInput);
   const platform = isValid ? detectPlatform(urlInput) : null;
@@ -107,9 +122,33 @@ export default function HomePage() {
           <h1 className="pageTitle">Pinchly</h1>
           <p className="pageSubtitle">Pinch the good stuff into structured notes.</p>
         </div>
-        <span className={styles.syncPill}>
-          {isSupabaseConfigured() ? 'Supabase Sync' : 'Local Mode'}
-        </span>
+        <div className={styles.headerActions}>
+          {isSupabaseConfigured() && userEmail ? (
+            <>
+              <Link href="/settings" className={styles.profilePill} title={userEmail}>
+                <span className={styles.avatar}>
+                  {userEmail.charAt(0).toUpperCase()}
+                </span>
+                <span className={styles.profileName}>
+                  {userEmail.split('@')[0]}
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className={styles.logoutBtn}
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut size={16} />
+              </button>
+            </>
+          ) : (
+            <span className={styles.syncPill}>
+              {isSupabaseConfigured() ? 'Supabase Sync' : 'Local Mode'}
+            </span>
+          )}
+        </div>
       </header>
 
       <form className={styles.captureCard} onSubmit={handleAnalyze}>

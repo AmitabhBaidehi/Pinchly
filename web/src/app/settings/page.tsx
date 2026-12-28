@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, Smartphone } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, RefreshCw, Smartphone } from 'lucide-react';
 import { SecurityCard } from '@/components/SecurityCard';
+import { authedFetch } from '@/lib/auth-fetch';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '@/lib/settings';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import type { AiProviderMode, PinchlySettings } from '@/lib/types';
@@ -16,10 +17,66 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [origin, setOrigin] = useState('https://your-pinchly-url.vercel.app');
 
+  const [geminiModels, setGeminiModels] = useState<string[]>([]);
+  const [geminiTesting, setGeminiTesting] = useState(false);
+  const [geminiStatus, setGeminiStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const [groqModels, setGroqModels] = useState<string[]>([]);
+  const [groqTesting, setGroqTesting] = useState(false);
+  const [groqStatus, setGroqStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
   useEffect(() => {
     setSettings(loadSettings());
     if (typeof window !== 'undefined') setOrigin(window.location.origin);
   }, []);
+
+  async function testAndFetchModels(provider: 'gemini' | 'groq') {
+    const apiKey = provider === 'gemini' ? settings.geminiApiKey.trim() : settings.groqApiKey.trim();
+    const setTesting = provider === 'gemini' ? setGeminiTesting : setGroqTesting;
+    const setStatus = provider === 'gemini' ? setGeminiStatus : setGroqStatus;
+    const setModels = provider === 'gemini' ? setGeminiModels : setGroqModels;
+    const modelField = provider === 'gemini' ? 'geminiModelId' : 'groqModelId';
+
+    if (!apiKey) {
+      setStatus({ ok: false, text: 'Paste an API key first.' });
+      return;
+    }
+
+    setTesting(true);
+    setStatus(null);
+    try {
+      const res = await authedFetch('/api/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, apiKey }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Connection test failed.');
+
+      const list = Array.isArray(data.models) ? (data.models as string[]) : [];
+      setModels(list);
+      const recommended = String(data.recommended || list[0] || '');
+      const current = settings[modelField];
+      const nextModel = list.includes(current) ? current : recommended;
+
+      if (nextModel) {
+        const nextSettings = { ...settings, [modelField]: nextModel };
+        setSettings(nextSettings);
+        saveSettings(nextSettings);
+      }
+      setStatus({
+        ok: true,
+        text: `Connected! ${list.length} models found · selected ${nextModel}`,
+      });
+    } catch (err) {
+      setStatus({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Failed to connect.',
+      });
+    } finally {
+      setTesting(false);
+    }
+  }
 
   function update<K extends keyof PinchlySettings>(key: K, value: PinchlySettings[K]) {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -119,14 +176,45 @@ export default function SettingsPage() {
               {showGemini ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-          <input
-            type="text"
-            value={settings.geminiModelId}
-            onChange={(e) => update('geminiModelId', e.target.value)}
-            placeholder="gemini-2.0-flash"
-            className={styles.input}
-            aria-label="Gemini Model ID"
-          />
+          {geminiModels.length > 0 ? (
+            <select
+              value={settings.geminiModelId}
+              onChange={(e) => update('geminiModelId', e.target.value)}
+              className={styles.input}
+              aria-label="Gemini Model"
+            >
+              {geminiModels.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={settings.geminiModelId}
+              onChange={(e) => update('geminiModelId', e.target.value)}
+              placeholder="gemini-3.8-flash"
+              className={styles.input}
+              aria-label="Gemini Model ID"
+            />
+          )}
+          <div className={styles.testRow}>
+            <button
+              type="button"
+              onClick={() => testAndFetchModels('gemini')}
+              disabled={geminiTesting}
+              className={styles.testBtn}
+            >
+              {geminiTesting ? <Loader2 size={14} className={styles.spinner} /> : <RefreshCw size={14} />}
+              <span>{geminiTesting ? 'Testing…' : 'Test & Fetch Models'}</span>
+            </button>
+          </div>
+          {geminiStatus && (
+            <p className={geminiStatus.ok ? styles.statusOk : styles.statusErr}>
+              {geminiStatus.text}
+            </p>
+          )}
 
           <div className={styles.divider} />
 
@@ -151,14 +239,45 @@ export default function SettingsPage() {
               {showGroq ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-          <input
-            type="text"
-            value={settings.groqModelId}
-            onChange={(e) => update('groqModelId', e.target.value)}
-            placeholder="llama-3.3-70b-versatile"
-            className={styles.input}
-            aria-label="Groq Model ID"
-          />
+          {groqModels.length > 0 ? (
+            <select
+              value={settings.groqModelId}
+              onChange={(e) => update('groqModelId', e.target.value)}
+              className={styles.input}
+              aria-label="Groq Model"
+            >
+              {groqModels.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={settings.groqModelId}
+              onChange={(e) => update('groqModelId', e.target.value)}
+              placeholder="llama-3.3-70b-versatile"
+              className={styles.input}
+              aria-label="Groq Model ID"
+            />
+          )}
+          <div className={styles.testRow}>
+            <button
+              type="button"
+              onClick={() => testAndFetchModels('groq')}
+              disabled={groqTesting}
+              className={styles.testBtn}
+            >
+              {groqTesting ? <Loader2 size={14} className={styles.spinner} /> : <RefreshCw size={14} />}
+              <span>{groqTesting ? 'Testing…' : 'Test & Fetch Models'}</span>
+            </button>
+          </div>
+          {groqStatus && (
+            <p className={groqStatus.ok ? styles.statusOk : styles.statusErr}>
+              {groqStatus.text}
+            </p>
+          )}
         </div>
       </section>
 

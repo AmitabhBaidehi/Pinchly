@@ -13,7 +13,10 @@ import type { ExtractedContent } from '@/lib/types';
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB cap matching SafeHttpClientFactory
 const FETCH_TIMEOUT_MS = 15_000;
 
-async function safeFetchText(urlString: string): Promise<{ text: string; finalUrl: string }> {
+async function safeFetchText(
+  urlString: string,
+  customUserAgent?: string
+): Promise<{ text: string; finalUrl: string }> {
   const parsed = new URL(urlString);
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error('Only HTTP and HTTPS URLs are permitted.');
@@ -31,6 +34,7 @@ async function safeFetchText(urlString: string): Promise<{ text: string; finalUr
       redirect: 'follow',
       headers: {
         'User-Agent':
+          customUserAgent ||
           'Mozilla/5.0 (compatible; PinchlyWeb/1.0; +https://github.com/AmitabhBaidehi/Pinchly)',
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9,hi;q=0.8',
@@ -143,6 +147,85 @@ async function extractYouTube(url: string, videoId: string): Promise<ExtractedCo
   };
 }
 
+async function extractInstagram(
+  url: string,
+  canonicalUrl: string,
+  sharedDescription?: string
+): Promise<ExtractedContent> {
+  const warnings: string[] = [];
+  let title = 'Instagram Post';
+  let author: string | undefined;
+  let description = sharedDescription?.trim() || undefined;
+  let thumbnailUrl: string | undefined;
+  let bodyText: string | undefined;
+
+  // 1. Try public embed/captioned HTML (works for many public Reels & posts without login)
+  const shortcodeMatch = canonicalUrl.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
+  if (shortcodeMatch?.[1]) {
+    const embedUrl = `https://www.instagram.com/p/${shortcodeMatch[1]}/embed/captioned/`;
+    try {
+      const { text: embedHtml } = await safeFetchText(
+        embedUrl,
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+      );
+      const $e = cheerio.load(embedHtml);
+      const caption = $e('.Caption').text().replace(/\s+/g, ' ').trim();
+      const handle = $e('.UsernameText').first().text().trim();
+      const img = $e('.EmbeddedMediaImage').attr('src') || $e('img.EmbeddedMediaImage').attr('src');
+
+      if (handle) {
+        author = handle;
+        title = `Instagram by @${handle}`;
+      }
+      if (caption && caption.length > 5) {
+        bodyText = caption;
+        if (!description) description = caption.slice(0, 320);
+      }
+      if (img) thumbnailUrl = img;
+    } catch {
+      // fall through to OG fetch
+    }
+  }
+
+  // 2. Fallback: fetch OG metadata with crawler User-Agent
+  if (!bodyText && !thumbnailUrl) {
+    try {
+      const { text: ogHtml } = await safeFetchText(canonicalUrl, 'facebookexternalhit/1.1');
+      const $ = cheerio.load(ogHtml);
+      const ogTitle = $('meta[property="og:title"]').attr('content')?.trim();
+      const ogDesc = $('meta[property="og:description"]').attr('content')?.trim();
+      const ogImg = $('meta[property="og:image"]').attr('content')?.trim();
+
+      if (ogTitle) title = ogTitle;
+      if (ogDesc && !description) description = ogDesc;
+      if (ogDesc && !bodyText) bodyText = ogDesc;
+      if (ogImg) thumbnailUrl = ogImg;
+    } catch {
+      // ignore and return graceful fallback
+    }
+  }
+
+  const hasContent = Boolean(bodyText || description);
+  if (!hasContent) {
+    warnings.push(
+      'Instagram blocked automatic caption extraction (login wall). Copy the caption in Instagram and paste it below — AI will structure it perfectly!'
+    );
+  }
+
+  return {
+    sourceUrl: url,
+    canonicalUrl,
+    platform: 'Instagram',
+    title,
+    author,
+    description,
+    bodyText,
+    thumbnailUrl,
+    status: hasContent ? 'partial' : 'loginRequired',
+    warnings,
+  };
+}
+
 export async function POST(req: Request) {
   const auth = await requireAuthenticatedUser(req);
   if ('errorResponse' in auth) return auth.errorResponse;
@@ -169,6 +252,11 @@ export async function POST(req: Request) {
       }
     }
 
+    if (platform === 'Instagram') {
+      const ig = await extractInstagram(rawUrl, canonicalUrl, body.sharedDescription);
+      return NextResponse.json(ig);
+    }
+
     const warnings: string[] = [];
     let extracted: ExtractedContent = {
       sourceUrl: rawUrl,
@@ -185,7 +273,7 @@ export async function POST(req: Request) {
 
       const lowerHtml = html.toLowerCase();
       const loginWall =
-        (platform === 'Instagram' || platform === 'Facebook') &&
+        platform === 'Facebook' &&
         (lowerHtml.includes('login') && lowerHtml.includes('password') && !$('meta[property="og:description"]').attr('content'));
 
       const title =
@@ -251,7 +339,7 @@ export async function POST(req: Request) {
         sourceUrl: rawUrl,
         canonicalUrl,
         platform,
-        title: platform === 'Instagram' || platform === 'Facebook' ? `${platform} Post` : canonicalUrl,
+        title: platform === 'Facebook' ? 'Facebook Post' : canonicalUrl,
         description: body.sharedDescription?.trim() || undefined,
         status: 'failed',
         warnings,

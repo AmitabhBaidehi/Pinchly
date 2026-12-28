@@ -144,3 +144,54 @@
   border-radius: 5px;
   color: var(--text-primary);
 }
+
+.testRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.testBtn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline);
+  background: var(--bg);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.testBtn:disabled {
+  opacity: 0.55;
+}
+
+.statusOk {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--tertiary-soft-ink);
+  background: var(--tertiary-soft);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.statusErr {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--error);
+  background: var(--error-soft);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.spinner {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
