@@ -11,6 +11,20 @@
   justify-content: space-between;
 }
 
+.mobileBrandWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobileLogo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+
 .mobileBrand {
   font-size: 1.15rem;
   font-weight: 700;

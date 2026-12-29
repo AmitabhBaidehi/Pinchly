@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
-  Bookmark,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -263,31 +262,39 @@ function LoginInner() {
     }
   }
 
+  const verifyTotpValue = useCallback(
+    async (cleanCode: string) => {
+      const client = getSupabaseClient();
+      if (!client || !mfaFactorId || cleanCode.length !== 6) return;
+
+      setLoading(true);
+      setError('');
+      try {
+        const { data: ch, error: chErr } = await client.auth.mfa.challenge({
+          factorId: mfaFactorId,
+        });
+        if (chErr) throw chErr;
+
+        const { error: vErr } = await client.auth.mfa.verify({
+          factorId: mfaFactorId,
+          challengeId: ch.id,
+          code: cleanCode,
+        });
+        if (vErr) throw new Error('Invalid or expired 6-digit code.');
+        router.replace('/');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Verification failed.');
+        setTotpCode('');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [mfaFactorId, router]
+  );
+
   async function handleVerifyTotp(e: React.FormEvent) {
     e.preventDefault();
-    const client = getSupabaseClient();
-    if (!client || !mfaFactorId) return;
-
-    setLoading(true);
-    setError('');
-    try {
-      const { data: ch, error: chErr } = await client.auth.mfa.challenge({
-        factorId: mfaFactorId,
-      });
-      if (chErr) throw chErr;
-
-      const { error: vErr } = await client.auth.mfa.verify({
-        factorId: mfaFactorId,
-        challengeId: ch.id,
-        code: totpCode.trim(),
-      });
-      if (vErr) throw new Error('Invalid or expired 6-digit code.');
-      router.replace('/');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Verification failed.');
-    } finally {
-      setLoading(false);
-    }
+    await verifyTotpValue(totpCode.trim());
   }
 
   return (
@@ -307,9 +314,8 @@ function LoginInner() {
         <div className={styles.showcaseGlow} aria-hidden="true" />
         <div className={styles.showcaseInner}>
           <div className={styles.brand}>
-            <span className={styles.logoMark}>
-              <Bookmark size={18} fill="currentColor" strokeWidth={2} />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/pinchly-icon.png" alt="Pinchly" className={styles.logoImg} />
             <span className={styles.brandName}>Pinchly</span>
           </div>
 
@@ -348,9 +354,8 @@ function LoginInner() {
       <section className={styles.authPane}>
         <div className={styles.card}>
           <div className={styles.mobileBrand}>
-            <span className={styles.logoMark}>
-              <Bookmark size={16} fill="currentColor" strokeWidth={2} />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/pinchly-icon.png" alt="Pinchly" className={styles.logoImg} />
             <span className={styles.brandName}>Pinchly</span>
           </div>
 
@@ -374,7 +379,13 @@ function LoginInner() {
                   maxLength={6}
                   placeholder="000000"
                   value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={(e) => {
+                    const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+                    setTotpCode(next);
+                    if (next.length === 6 && !loading) {
+                      verifyTotpValue(next);
+                    }
+                  }}
                   className={styles.codeInput}
                   aria-label="6-digit verification code"
                 />

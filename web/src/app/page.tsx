@@ -123,7 +123,11 @@ export default function HomePage() {
     <div className={styles.page}>
       {/* Compact mobile-only header with theme toggle & sign out */}
       <div className={styles.mobileBar}>
-        <span className={styles.mobileBrand}>Pinchly</span>
+        <div className={styles.mobileBrandWrap}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/pinchly-icon.png" alt="Pinchly" className={styles.mobileLogo} />
+          <span className={styles.mobileBrand}>Pinchly</span>
+        </div>
         <div className={styles.mobileActions}>
           <button
             type="button"

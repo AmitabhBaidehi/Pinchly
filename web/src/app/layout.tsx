@@ -14,8 +14,8 @@ export const metadata: Metadata = {
     title: 'Pinchly',
   },
   icons: {
-    icon: '/icon.svg',
-    apple: '/icon.svg',
+    icon: '/pinchly-icon.png',
+    apple: '/pinchly-icon.png',
   },
 };
 

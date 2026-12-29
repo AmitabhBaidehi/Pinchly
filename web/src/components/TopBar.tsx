@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bookmark, LogOut, Moon, Search, Sun } from 'lucide-react';
+import { LogOut, Moon, Search, Sun } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { useTheme } from './ThemeProvider';
 import styles from './TopBar.module.css';
@@ -44,9 +44,8 @@ export function TopBar() {
       <div className={styles.inner}>
         <div className={styles.left}>
           <Link href="/" className={styles.brand}>
-            <span className={styles.logoMark}>
-              <Bookmark size={16} fill="currentColor" strokeWidth={2} />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/pinchly-icon.png" alt="Pinchly" className={styles.logoImg} />
             <span className={styles.brandText}>Pinchly</span>
           </Link>
 
