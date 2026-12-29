@@ -442,12 +442,12 @@ export default function SettingsPage() {
       </button>
 
       <section className={styles.group}>
-        <h2 className="sectionLabel">iPhone Share Sheet (iOS 17+)</h2>
+        <h2 className="sectionLabel">iPhone Share Sheet</h2>
         <div className={styles.card}>
           <div className={styles.rowBetween}>
             <div className={styles.shortcutHeader}>
               <Smartphone size={17} className={styles.shortcutIcon} />
-              <span className={styles.rowTitle}>Add “Share to Pinchly” Shortcut</span>
+              <span className={styles.rowTitle}>Share to Pinchly</span>
             </div>
             <button
               type="button"
@@ -459,17 +459,11 @@ export default function SettingsPage() {
             </button>
           </div>
           <ol className={styles.steps}>
-            <li>Open <strong>Shortcuts</strong> on iPhone → tap <strong>+</strong> (top right).</li>
-            <li>Tap the <strong>name</strong> at the top → <strong>Rename</strong> to <strong>Share to Pinchly</strong>.</li>
-            <li>Tap the <strong>ⓘ</strong> (info icon) at bottom → turn ON <strong>Show in Share Sheet</strong> → tap <strong>Done</strong>.</li>
-            <li>Tap the top line (<em>“Receive Any input…”</em>) → keep only <strong>URLs</strong> and <strong>Text</strong>.</li>
-            <li>Add action <strong>URL Encode</strong> → set input to <strong>Shortcut Input</strong> (keeps <code>?</code> and <code>&amp;</code> safe).</li>
-            <li>Add action <strong>URL</strong> → paste <code>{shortcutBaseUrl}</code> and immediately after it insert <strong>URL Encoded Text</strong>.</li>
-            <li>Add action <strong>Open URLs</strong> → tap <strong>Done</strong>!</li>
+            <li>Add <strong>URL Encode</strong> → set input to <strong>Shortcut Input</strong>.</li>
+            <li>Add <strong>URL</strong> → paste <code>{shortcutBaseUrl}</code> + <strong>URL Encoded Text</strong>.</li>
+            <li>Add <strong>Open URLs</strong>.</li>
+            <li>Tap <strong>ⓘ</strong> (Details) → turn ON <strong>Show in Share Sheet</strong>.</li>
           </ol>
-          <p className={styles.helper}>
-            Now on any YouTube video, Instagram Reel, or Safari page, tap <strong>Share → Share to Pinchly</strong> to open it straight in Pinchly.
-          </p>
         </div>
       </section>
     </form>
