@@ -1,145 +1,170 @@
 # Pinchly
 
-**Pinch the good stuff.**  
-A local-first, BYOK (Bring Your Own Key) Flutter app that turns shared URLs, YouTube videos, social media posts, and web articles into structured, searchable, offline-ready knowledge notes using on-device OCR and AI (Google Gemini & Groq).
+**Save links. Read structured notes.**  
+A **bootstrapped, \$0-cost, BYOK (Bring Your Own Key)** personal knowledge clipper available as both an **Android app (Flutter)** and a **responsive Web / PWA (Next.js)** for iPhone, Android, Windows, and macOS.
 
 ---
 
-## What Pinchly Solves
+## Why Pinchly Is Built This Way
 
-Useful recipes, travel guides, tutorials, and tool lists get buried in browser tabs, chat threads, and social media "Saved" folders as raw links. They are hard to search, lack structure, and disappear if a post is deleted or locked behind a login wall.
+Pinchly is an independent **bootstrap project** built with one simple goal: **give users a real, private, full-featured product without making them pay a subscription** — no SaaS paywall, no paid servers, no MacBook, and no \$99/year Apple Developer account needed to use it on an iPhone.
 
-Pinchly provides a simple 3-step workflow:
-1. **Capture** — Paste a URL (with smart clipboard extraction) or share straight from any Android app using the Android Share Sheet.
-2. **Extract & Enrich** — Pull metadata, article text, YouTube transcripts, and on-screen text from video/post cover images via **zero-click on-device Google ML Kit OCR**.
-3. **Structure & Save** — Route extracted content through **Groq** or **Gemini** (with explicit consent and automatic fallback) to generate a structured note stored locally in SQLite via **Drift**.
+Because everything runs on **free tiers** (Supabase, Vercel, Cloudflare Turnstile, Google AI Studio, and Groq) and your **own API keys**, there is a short **one-time setup** to get your own private instance running. Once set up, it works seamlessly across desktop and mobile for **\$0/month**.
 
 ---
 
-## Key Features
+## What Pinchly Does
 
-- **Multi-Source Content Extraction** — Extracts metadata, body text, and YouTube transcripts across web pages, YouTube (`youtube_explode_dart`), and social media links (with graceful fallback when a platform requires login).
-- **Zero-Click Thumbnail OCR** — Automatically downloads cover/thumbnail images, runs on-device `google_mlkit_text_recognition`, appends detected text to the note source, and cleans up temporary files.
-- **Smart Multi-Provider AI Router** — Supports **Smart Auto**, **Gemini**, **Groq**, and **Offline** modes. In Smart Auto mode, content `<= 10,000` characters routes to Groq for lower latency and longer content routes to Gemini, with automatic fallback if a provider fails.
-- **Privacy-First BYOK Architecture** — No backend server, no account required, and no subscription wall. API keys are stored in platform secure storage (`flutter_secure_storage`), and external AI calls require explicit user consent.
-- **Local-First Library & Search** — All notes live locally in `pinchly.sqlite` (Drift). Browse, search by title/content, filter by category (`All`, `Recipes`, `Trips`, `Tech & Tools`, `Productivity`, `Tutorials`, `Other`), and mark favourites.
-- **Manual Notes & Editing** — Create or edit Markdown notes with category assignment (`General`, `Recipe`, `Directory`, `Tutorial`, `Educational`, `Comparison`, `Travel`, `Productivity`, `Business`) and custom tags.
-- **Android Share Sheet Integration** — Receive `text/plain` URLs and accompanying captions directly from other Android apps.
-- **Duplicate URL Detection & Clipboard Smart Paste** — Detects previously saved normalized URLs before re-processing and extracts the first valid URL + caption from clipboard text.
-- **Formatted Sharing & Export** — Copy or share clean, formatted note summaries via `share_plus`.
-- **System-Aware Material 3 UI** — Light and dark themes with Google Fonts, glass-style cards, and category cover banners.
+1. **Capture** — Paste any URL (with smart clipboard paste) or share straight from **Android Share Sheet** / **iPhone iOS 26 Share Sheet Shortcut**.
+2. **Extract & Enrich** — Pulls article text, metadata, YouTube transcripts, real source hyperlinks, and (on Android) **zero-click on-device ML Kit thumbnail OCR**. Supports **Official Meta oEmbed** for Instagram & Facebook.
+3. **Structure & Verify** — Routes content through **Groq** (`<= 10,000` chars) or **Gemini** (`> 10,000` chars) with **zero-hardcode self-healing model selection** (auto-discovers latest available models and recovers on `404` deprecations). Next-step links are **live-verified server-side** before being shown.
+4. **Sync & Export** — Syncs notes and settings securely across devices via **Supabase RLS**, and exports cleanly to:
+   - **Notion** (native rich-text blocks, cover image, emoji icon, auto-properties, and category-specific 2-column templates — zero raw Markdown characters).
+   - **Google NotebookLM** (single or bulk clean `.md` downloads).
+   - **Microsoft OneNote / Google Docs** (rich HTML + plain-text clipboard copy with iOS/desktop fallbacks).
 
 ---
 
-## Tech Stack
+## Key Features (Web / PWA — `web/`)
 
-| Layer | Technology |
-| :--- | :--- |
-| **Framework & Language** | Flutter, Dart SDK `^3.13.5` |
-| **State Management** | `flutter_riverpod` (`^3.4.3`) |
-| **Navigation** | `go_router` (`^18.1.1`) |
-| **Local Database** | `drift` (`^2.35.3`), `sqlite3_flutter_libs` |
-| **Secure Storage** | `flutter_secure_storage` (`^11.2.0`) |
-| **Networking & Parsing** | `dio` (`^5.11.1`), `html` (`^0.15.7`) |
-| **YouTube Extraction** | `youtube_explode_dart` (`^3.1.0`) |
-| **On-Device OCR** | `google_mlkit_text_recognition` (`^0.17.1`) |
-| **Platform Integrations** | `receive_sharing_intent`, `share_plus`, `url_launcher`, `image_picker` |
-| **UI** | `google_fonts`, `cached_network_image`, `cupertino_icons` |
-| **Testing & Tooling** | `flutter_test`, `flutter_lints`, `drift_dev`, `build_runner`, `mocktail` |
-
----
-
-## Architecture
-
-Pinchly follows a **Feature-First Clean Architecture**:
-
-```text
-lib/
-├── main.dart                  # App entry point (ProviderScope)
-├── app/                       # PinchlyApp, GoRouter config, core providers
-├── application/               # Use cases, AI ProviderRouter, PromptBuilder, ShareIntentController
-├── core/                      # Theme, colors, typography, URL/share utils, shared widgets, errors
-├── data/                      # Drift DB, repositories, extractors (Web/YouTube/Social/Manual), AI providers, ApiKeyStore, ThumbnailOcrService
-├── domain/                    # Entities (Note, ExtractedContent, NoteSchema), validators, interfaces
-└── features/
-    ├── home/                  # URL capture, smart paste, category cards, recent notes
-    ├── preview/               # Extraction progress, OCR/content preview, AI generation, duplicate check
-    ├── library/               # Search, category FilterChips, notes list
-    ├── note_detail/           # Structured note viewer, Markdown editor, tags, sharing
-    └── settings/              # AI mode selector, Gemini/Groq BYOK keys, model IDs, connection test
-```
-
-### AI Routing Flow
-
-```mermaid
-flowchart LR
-    Req["GenerationRequest"] --> Mode{"AiProviderMode"}
-    Mode -->|offline| Off["OfflineNoteProvider"]
-    Mode -->|gemini| Gem["GeminiNoteProvider"]
-    Mode -->|groq| Grq["GroqNoteProvider"]
-    Mode -->|smartAuto| Len{"Length <= 10,000 chars?"}
-    Len -->|Yes| Grq
-    Len -->|No| Gem
-    Grq -->|Fallback on error| Gem
-    Gem -->|Fallback on error| Grq
-```
+- **Dual-Theme Design** — **Hyper Dark** (`#0B0D12`) & **Soft Light** (`#F6F7FB`) built with pure CSS Modules & custom properties (no bloated UI framework).
+- **Responsive Navigation** — Sticky top navigation bar on desktop (`>= 768px`) with search, theme toggle, profile & logout; clean bottom tab bar on mobile (`< 768px`).
+- **Bento Collections & Cover Thumbnails** — Category cards with count badges and real cover thumbnails across Home, Library (1/2/3-col responsive grid with action menus), and Note Reader (hero scrim, 2-col metadata grid, Next Step callout).
+- **Security & Bot Protection** —
+  - Split-screen Login / Sign-Up / Forgot Password UI.
+  - Optional **Google OAuth** login via Supabase.
+  - **Authenticator App 2FA (TOTP)** with QR enrollment and **6-digit auto-submit**.
+  - **Cloudflare Turnstile** bot protection (Managed / Invisible, theme-aware).
+  - Generic login error messages (prevents email enumeration), password strength feedback, and rate-limit cooldown UI.
+  - Strict **Row Level Security (`auth.uid() = user_id`)** on `notes`, `source_contents`, and `user_settings` (zero `anon` access).
+  - JWT-authenticated API routes (`/api/extract`, `/api/generate`, `/api/models`, `/api/export/notion`), SSRF private-IP blocking, 2 MB response caps, and HTTP security headers (`nosniff`, `DENY`, `HSTS`).
+- **Cross-Device Synced Settings** — Add your Gemini, Groq, Notion, and Meta tokens once inside **Settings → Advanced / AI Routing**; they sync privately to every device you sign into.
 
 ---
 
-## Getting Started
+## Web / PWA Setup Guide (Step-by-Step, \$0 Cost)
 
-### Prerequisites
+> **Security Notice:** Never commit `.env.local`, `service_role` keys, or personal API tokens to a public repository. All examples below use placeholders.
 
-- Flutter SDK (matching Dart `^3.13.5`)
-- Android Studio / Android SDK (or a physical Android device for Share Sheet and ML Kit OCR testing)
-- Optional: A free or paid API key from [Google AI Studio (Gemini)](https://aistudio.google.com/) and/or [GroqCloud](https://console.groq.com/)
-
-### Installation & Run
+### 1. Fork or Clone the Repository
 
 ```bash
-git clone <YOUR_REPO_URL>
-cd <YOUR_REPO_DIR>
+git clone https://github.com/<YOUR_USERNAME>/Pinchly.git
+cd Pinchly/web
+npm install
+```
+
+### 2. Set Up Free Supabase Backend (Database + Auth)
+
+1. Create a free project at [supabase.com](https://supabase.com/).
+2. Open **SQL Editor → New query** and run these three schema files in order:
+   - `web/supabase/schema.sql`
+   - `web/supabase/schema_v2_auth_mfa.sql`
+   - `web/supabase/schema_v3_user_settings.sql`
+3. Go to **Project Settings → API Keys** and copy:
+   - **Project URL** (`https://<YOUR_PROJECT>.supabase.co`)
+   - **Publishable / Anon Key** *(never use `service_role` / secret keys on the client!)*
+
+### 3. Configure Environment Variables
+
+Copy `web/.env.example` to `web/.env.local` (already git-ignored):
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<YOUR_PROJECT>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<YOUR_PUBLISHABLE_OR_ANON_KEY>
+
+# Optional: Cloudflare Turnstile bot protection on /login
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=<YOUR_TURNSTILE_SITE_KEY>
+```
+
+### 4. Deploy Free on Vercel
+
+1. Import your GitHub repository at [vercel.com](https://vercel.com/).
+2. Set **Root Directory** to `web` (Framework preset: `Next.js`).
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (and optional `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) as **Config** environment variables.
+4. Click **Deploy**.
+5. In Supabase → **Authentication → URL Configuration**, add your live `https://<YOUR_APP>.vercel.app` URL to **Site URL** and **Redirect URLs**.
+
+### 5. Optional Security Upgrades (All Free)
+
+- **Cloudflare Turnstile:** Create a widget at [dash.cloudflare.com](https://dash.cloudflare.com/) → put the **Site Key** in Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, type: `Config`) and the **Secret Key** in Supabase (**Authentication → Attack Protection → Enable CAPTCHA protection → Turnstile**).
+- **Google OAuth:** Create an OAuth Web Client in Google Cloud Console with redirect URI `https://<YOUR_PROJECT>.supabase.co/auth/v1/callback`, then enable **Google** in Supabase (**Authentication → Sign In / Providers**).
+- **Authenticator 2FA:** Inside Pinchly → **Settings → Account & 2FA Security → Enable Authenticator 2FA**, scan the QR code with Microsoft Authenticator, Google Authenticator, or Apple Passwords.
+
+### 6. Add Your BYOK API Keys Inside the App
+
+Sign in to your deployed Pinchly app → open **Settings → Advanced / AI Routing**:
+- **Gemini API Key** (free tier at [aistudio.google.com](https://aistudio.google.com/)) → tap **Test & Fetch Models**.
+- **Groq API Key** (free tier at [console.groq.com](https://console.groq.com/)) → tap **Test & Fetch Models**.
+- **Notion (optional):** Create an internal integration at [notion.so/profile/integrations](https://notion.so/profile/integrations), connect it to your Notion database (`••• → More → Connections`), then paste your token & database URL/ID.
+- **Meta oEmbed (optional):** Create a Meta app at [developers.facebook.com](https://developers.facebook.com/) and paste `APP_ID|CLIENT_TOKEN`.
+- Tap **Save Settings** — everything syncs privately across your devices via `user_settings` RLS.
+
+### 7. Install on iPhone + Add Share Sheet (No Mac / No App Store Fee)
+
+1. Open your live Vercel URL in **Safari** → tap **Share → Add to Home Screen**.
+2. Open the **Shortcuts** app on iPhone → tap **`+`** and add these 3 actions:
+   - **URL Encode** → set input to **Shortcut Input**
+   - **URL** → `https://<YOUR_APP>.vercel.app/preview?url=` + **URL Encoded Text**
+   - **Open URLs**
+3. Tap **ⓘ (Details)** → turn **ON** **Show in Share Sheet**.
+
+*(On iPhone, you can now share any YouTube video, article, or link straight into Pinchly via **Share → Share to Pinchly**!)*
+
+### Local Development
+
+```bash
+cd web
+npm run dev
+```
+
+---
+
+## Android App (Flutter — `lib/`)
+
+This repository also contains the original local-first **Flutter Android** application with:
+- **Drift (SQLite)** local storage & **FlutterSecureStorage** for API keys
+- **Android Share Sheet** receiver (`receive_sharing_intent`)
+- **Zero-click on-device OCR** (`google_mlkit_text_recognition`)
+- **YouTube transcript extraction** (`youtube_explode_dart`)
+- **Riverpod + GoRouter** Feature-First Clean Architecture
+
+```bash
 flutter pub get
 flutter run
 ```
 
-> **Note:** After launching the app, open the **Settings** tab to enter your Gemini and/or Groq API key, optionally customize the model ID, and tap **Test Connection** to verify it works.
+---
 
-### Code Generation (Drift)
+## Repository Structure
 
-If you modify database tables in `lib/data/db/`:
-
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
-
-### Static Analysis & Tests
-
-```bash
-flutter analyze --no-fatal-infos
-flutter test
+```text
+.
+├── lib/                    # Flutter Android app (Clean Architecture)
+├── test/                   # Flutter unit, widget & smoke tests
+├── android/                # Android project & Share Sheet manifest
+└── web/                    # Next.js 15 Web / PWA
+    ├── public/             # PWA manifest.json & app icons
+    ├── supabase/           # SQL schemas (notes, strict Auth RLS, synced user_settings)
+    └── src/
+        ├── app/            # Routes: /, /preview, /library, /note/[id], /settings, /login, /privacy
+        ├── app/api/        # Protected APIs: /extract, /generate, /models, /export/notion
+        ├── components/     # AuthGate, TopBar, TabBar, ThemeProvider, NoteThumb, SecurityCard, TurnstileWidget
+        ├── lib/            # Types, Supabase client, repository, synced settings, exporters, Notion blocks, model discovery
+        └── styles/         # Hyper Dark & Soft Light CSS custom properties (tokens.css, globals.css)
 ```
 
 ---
 
-## Security & Privacy Notes
+## Privacy & Security Reminder
 
-- **API Keys:** Stored in `flutter_secure_storage` via `ApiKeyStore` (not in plain SQLite).
-- **HTTP Hardening:** `SafeHttpClientFactory` restricts requests and redirects to `http`/`https`, enforces 15s connect / 30s receive timeouts, limits redirects to 5, and caps responses at 2 MB.
-- **Explicit AI Consent:** Content is only sent to Gemini or Groq after user consent.
-- **Current Caveat:** The local SQLite database (`pinchly.sqlite`) is unencrypted, and `SafeHttpClientFactory` does not currently block private/loopback IP ranges.
-
----
-
-## Known Limitations
-
-- **No Cloud Sync / Backup:** All notes are stored locally on the device in `pinchly.sqlite`.
-- **Login-Walled Social Media:** Instagram/Facebook posts behind login walls cannot be fully scraped and fall back to metadata or user-provided captions.
-- **Share Sheet Platform Scope:** Android Share Sheet (`ACTION_SEND` for `text/plain`) is configured; iOS/desktop share extensions are not currently included.
-- **Test Maintenance Note:** Some existing tests referencing `AnalyzeUrlUseCase` need to be updated to pass the required `ocrService` parameter.
+- This is a **public repository** — no live API keys, secret tokens, or `.env.local` files are committed.
+- `.gitignore` and `web/.gitignore` exclude `.env*`, keystores, `node_modules/`, and build outputs.
+- All user data is isolated per account using **Supabase Row Level Security (`auth.uid() = user_id`)**.
+- Once you create your own account on a personal deployment, you can disable public sign-ups in **Supabase → Authentication** to make your instance strictly private.
 
 ---
 
 ## License
 
-This project is currently unpublished (`publish_to: 'none'`). Add a license file if you plan to distribute it publicly.
+Currently unpublished (`publish_to: 'none'`). Add a license file before redistributing publicly.
