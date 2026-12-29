@@ -48,7 +48,7 @@ export default function NoteDetailPage() {
 
   function flash(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(''), 2800);
+    setTimeout(() => setToast(''), 5000);
   }
 
   async function toggleFavourite() {
@@ -59,8 +59,12 @@ export default function NoteDetailPage() {
 
   async function handleOneNoteCopy() {
     if (!note) return;
-    await copyForOneNote(note);
-    flash('Copied formatted note — paste straight into OneNote or Google Docs!');
+    try {
+      await copyForOneNote(note);
+      flash('Copied! Paste straight into OneNote or Google Docs.');
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Copy failed — try again.');
+    }
   }
 
   function handleNotebookLMDownload() {
@@ -89,7 +93,7 @@ export default function NoteDetailPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Notion export failed.');
-      flash('Sent to Notion!');
+      flash('Sent to Notion! Check your Pinchly Notes table.');
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Notion export failed.');
     } finally {

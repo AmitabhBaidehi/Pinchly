@@ -2,6 +2,15 @@ import { NextResponse } from 'next/server';
 import { requireAuthenticatedUser } from '@/lib/auth-server';
 import type { NoteRecord } from '@/lib/types';
 
+function extractNotionDatabaseId(raw: string): string | null {
+  const trimmed = raw.trim();
+  // Accept raw 32-char hex (with or without dashes) OR full Notion URL
+  const cleaned = trimmed.replace(/-/g, '');
+  if (/^[0-9a-f]{32}$/i.test(cleaned)) return cleaned;
+  const match = trimmed.match(/([0-9a-f]{32})/i) || trimmed.replace(/-/g, '').match(/([0-9a-f]{32})/i);
+  return match?.[1] || null;
+}
+
 export async function POST(req: Request) {
   const auth = await requireAuthenticatedUser(req);
   if ('errorResponse' in auth) return auth.errorResponse;
@@ -14,12 +23,22 @@ export async function POST(req: Request) {
     };
 
     const token = body.notionToken?.trim();
-    const databaseId = body.databaseId?.trim().replace(/-/g, '');
+    const databaseId = extractNotionDatabaseId(body.databaseId || '');
     const note = body.note;
 
-    if (!token || !databaseId || !note) {
+    if (!token || !note) {
       return NextResponse.json(
-        { error: 'Notion token, database ID, and note are required.' },
+        { error: 'Notion token and note are required.' },
+        { status: 400 }
+      );
+    }
+
+    if (!databaseId) {
+      return NextResponse.json(
+        {
+          error:
+            'Invalid Notion Database ID. Paste the 32-character ID (or full database URL) in Settings.',
+        },
         { status: 400 }
       );
     }
@@ -49,38 +68,49 @@ export async function POST(req: Request) {
         };
       });
 
-    const payload = {
-      parent: { database_id: databaseId },
-      properties: {
-        Name: {
-          title: [{ text: { content: note.title.slice(0, 200) } }],
+    const isHttpUrl = /^https?:\/\//i.test(note.source_url || '');
+
+    const sendPage = async (includeUrl: boolean) => {
+      const payload = {
+        parent: { database_id: databaseId },
+        properties: {
+          Name: {
+            title: [{ text: { content: note.title.slice(0, 200) } }],
+          },
+          ...(includeUrl && isHttpUrl ? { URL: { url: note.source_url } } : {}),
         },
-        ...(note.source_url ? { URL: { url: note.source_url } } : {}),
-      },
-      children,
+        children,
+      };
+      return fetch('https://api.notion.com/v1/pages', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Notion-Version': '2022-06-28',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
     };
 
-    const res = await fetch('https://api.notion.com/v1/pages', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Notion-Version': '2022-06-28',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
+    let res = await sendPage(true);
+    let data = (await res.json()) as { url?: string; message?: string; code?: string };
 
-    const data = await res.json();
+    // If the database doesn't have a matching "URL" property, retry with just "Name"
+    if (!res.ok && data.code === 'validation_error' && isHttpUrl) {
+      res = await sendPage(false);
+      data = (await res.json()) as { url?: string; message?: string; code?: string };
+    }
+
     if (!res.ok) {
       return NextResponse.json(
-        { error: (data as { message?: string }).message || 'Notion API rejected the request.' },
+        { error: data.message || `Notion API error (${res.status}).` },
         { status: res.status }
       );
     }
 
     return NextResponse.json({
       ok: true,
-      url: (data as { url?: string }).url,
+      url: data.url,
     });
   } catch (err) {
     return NextResponse.json(

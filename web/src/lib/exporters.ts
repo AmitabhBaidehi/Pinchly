@@ -68,12 +68,13 @@ export function downloadTextFile(filename: string, content: string, mime = 'text
 
 /**
  * Copies rich HTML + plain text so pasting into Microsoft OneNote / Google Docs preserves formatting.
+ * Includes fallbacks for Safari/iOS and restricted clipboard contexts.
  */
 export async function copyForOneNote(note: NoteRecord): Promise<void> {
   const safe = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  const mdLines = (note.content_markdown || note.summary).split('\n');
+  const mdLines = (note.content_markdown || note.summary || '').split('\n');
   const htmlBody = mdLines
     .map((line) => {
       if (line.startsWith('## ')) return `<h2>${safe(line.slice(3))}</h2>`;
@@ -87,18 +88,44 @@ export async function copyForOneNote(note: NoteRecord): Promise<void> {
   const html = `<div><h1>${safe(note.title)}</h1><p><strong>Category:</strong> ${safe(
     note.category
   )}${note.source_url ? ` · <a href="${safe(note.source_url)}">${safe(note.source_url)}</a>` : ''}</p>${htmlBody}</div>`;
-  const plain = `${note.title}\n${note.source_url ? `${note.source_url}\n` : ''}\n${note.content_markdown || note.summary}`;
+  const plain = `${note.title}\n${note.source_url ? `${note.source_url}\n` : ''}\n${note.content_markdown || note.summary || ''}`;
 
-  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        'text/html': new Blob([html], { type: 'text/html' }),
-        'text/plain': new Blob([plain], { type: 'text/plain' }),
-      }),
-    ]);
-    return;
+  try {
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([plain], { type: 'text/plain' }),
+        }),
+      ]);
+      return;
+    }
+  } catch {
+    // Fall through to plain-text clipboard API
   }
-  await navigator.clipboard.writeText(plain);
+
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(plain);
+      return;
+    }
+  } catch {
+    // Fall through to legacy execCommand copy
+  }
+
+  // Legacy fallback (works inside iOS/WebView/non-HTTPS contexts)
+  const textarea = document.createElement('textarea');
+  textarea.value = plain;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(textarea);
+  if (!ok) {
+    throw new Error('Clipboard copy was blocked by your browser.');
+  }
 }
 
 export function slugifyFilename(title: string): string {
