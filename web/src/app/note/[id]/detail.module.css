@@ -40,12 +40,20 @@
 }
 
 .toast {
+  position: fixed;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: min(92vw, 480px);
   background: var(--text-primary);
   color: var(--bg);
-  padding: 10px 14px;
+  padding: 11px 16px;
   border-radius: var(--radius-md);
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 500;
+  box-shadow: var(--shadow-raised);
+  text-align: center;
 }
 
 .card {
