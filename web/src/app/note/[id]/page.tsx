@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
+  ArrowUpRight,
   Copy,
   Download,
   ExternalLink,
@@ -12,13 +13,14 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
+import { NoteThumb } from '@/components/NoteThumb';
+import { authedFetch } from '@/lib/auth-fetch';
 import {
   copyForOneNote,
   downloadTextFile,
   formatForNotebookLM,
   slugifyFilename,
 } from '@/lib/exporters';
-import { authedFetch } from '@/lib/auth-fetch';
 import { deleteNote, getNoteById, upsertNote } from '@/lib/repository';
 import { loadSettings } from '@/lib/settings';
 import type { NoteRecord, NoteSchema } from '@/lib/types';
@@ -108,9 +110,7 @@ export default function NoteDetailPage() {
     router.replace('/library');
   }
 
-  if (loading) {
-    return <div className={styles.empty}>Loading note…</div>;
-  }
+  if (loading) return <div className={styles.empty}>Loading note…</div>;
 
   if (!note) {
     return (
@@ -128,11 +128,17 @@ export default function NoteDetailPage() {
       ? (note.content_json as NoteSchema)
       : null;
 
+  const savedDate = new Date(note.created_at).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
         <Link href="/library" className={styles.backBtn}>
-          <ArrowLeft size={18} />
+          <ArrowLeft size={17} />
           <span>Library</span>
         </Link>
         <div className={styles.topActions}>
@@ -142,7 +148,7 @@ export default function NoteDetailPage() {
             className={`${styles.iconBtn} ${note.is_favourite ? styles.favActive : ''}`}
             aria-label="Toggle favourite"
           >
-            <Star size={18} fill={note.is_favourite ? 'currentColor' : 'none'} />
+            <Star size={17} fill={note.is_favourite ? 'currentColor' : 'none'} />
           </button>
           <button
             type="button"
@@ -150,7 +156,7 @@ export default function NoteDetailPage() {
             className={styles.iconBtn}
             aria-label="Delete note"
           >
-            <Trash2 size={18} />
+            <Trash2 size={17} />
           </button>
         </div>
       </div>
@@ -158,18 +164,40 @@ export default function NoteDetailPage() {
       {toast && <div className={styles.toast}>{toast}</div>}
 
       <article className={styles.card}>
-        {note.thumbnail_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={note.thumbnail_url} alt="" className={styles.cover} />
-        )}
-        <div className={styles.body}>
-          <div className={styles.badges}>
-            <span className={styles.badge}>{note.category}</span>
-            <span className={styles.badgeMuted}>{note.source_platform}</span>
-            <span className={styles.badgeMuted}>{note.ai_provider}</span>
+        <div className={styles.heroWrap}>
+          <NoteThumb
+            src={note.thumbnail_url}
+            category={note.category}
+            alt={note.title}
+          />
+          <div className={styles.heroScrim} />
+          <div className={styles.heroOverlay}>
+            <span className={styles.catBadge}>{note.category}</span>
+            <h1 className={styles.title}>{note.title}</h1>
           </div>
+        </div>
 
-          <h1 className={styles.title}>{note.title}</h1>
+        <div className={styles.body}>
+          {/* 2-Column Metadata Key-Value Grid */}
+          <dl className={styles.metaGrid}>
+            <div className={styles.metaCell}>
+              <dt>Category</dt>
+              <dd>{note.category}</dd>
+            </div>
+            <div className={styles.metaCell}>
+              <dt>Platform</dt>
+              <dd>{note.source_platform}</dd>
+            </div>
+            <div className={styles.metaCell}>
+              <dt>Processed By</dt>
+              <dd>{note.ai_provider || 'auto'}</dd>
+            </div>
+            <div className={styles.metaCell}>
+              <dt>Saved</dt>
+              <dd>{savedDate}</dd>
+            </div>
+          </dl>
+
           {note.summary && <p className={styles.summary}>{note.summary}</p>}
 
           {note.source_url && (
@@ -210,7 +238,11 @@ export default function NoteDetailPage() {
 
               {schema.actionableNextStep && (
                 <section className={styles.nextStep}>
-                  <strong>Next step:</strong> {schema.actionableNextStep}
+                  <div className={styles.nextStepHead}>
+                    <ArrowUpRight size={16} />
+                    <span>Next Step</span>
+                  </div>
+                  <p>{schema.actionableNextStep}</p>
                 </section>
               )}
             </>
@@ -231,24 +263,24 @@ export default function NoteDetailPage() {
       </article>
 
       <section className={styles.exportCard}>
-        <h2 className="sectionLabel">Export To</h2>
+        <h2 className="sectionLabel">Export</h2>
         <div className={styles.exportGrid}>
           <button type="button" onClick={handleNotebookLMDownload} className={styles.exportBtn}>
             <Download size={16} />
-            <span>NotebookLM (.md)</span>
+            <span>NotebookLM</span>
           </button>
           <button type="button" onClick={handleOneNoteCopy} className={styles.exportBtn}>
             <Copy size={16} />
-            <span>Copy for OneNote</span>
+            <span>OneNote</span>
           </button>
           <button
             type="button"
             onClick={handleNotionExport}
             disabled={exportingNotion}
-            className={styles.exportBtn}
+            className={`${styles.exportBtn} ${styles.exportPrimary}`}
           >
             <Send size={16} />
-            <span>{exportingNotion ? 'Sending…' : 'Send to Notion'}</span>
+            <span>{exportingNotion ? 'Sending…' : 'Notion'}</span>
           </button>
         </div>
       </section>

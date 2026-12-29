@@ -11,14 +11,18 @@ import {
   Cpu,
   GraduationCap,
   LogOut,
+  Moon,
+  Sparkles,
+  Sun,
   Utensils,
   Zap,
 } from 'lucide-react';
+import { NoteThumb } from '@/components/NoteThumb';
+import { useTheme } from '@/components/ThemeProvider';
 import { listNotes } from '@/lib/repository';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import type { NoteRecord } from '@/lib/types';
 import {
-  detectPlatform,
   extractAccompanyingText,
   extractFirstUrl,
   isValidWebUrl,
@@ -27,6 +31,7 @@ import styles from './home.module.css';
 
 export default function HomePage() {
   const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
   const [urlInput, setUrlInput] = useState('');
   const [sharedCaption, setSharedCaption] = useState('');
   const [notes, setNotes] = useState<NoteRecord[]>([]);
@@ -55,15 +60,7 @@ export default function HomePage() {
     };
   }, []);
 
-  async function handleSignOut() {
-    const client = getSupabaseClient();
-    if (!client) return;
-    await client.auth.signOut();
-    router.replace('/login');
-  }
-
   const isValid = isValidWebUrl(urlInput);
-  const platform = isValid ? detectPlatform(urlInput) : null;
 
   const counts = useMemo(() => {
     const lower = (n: NoteRecord) => n.category.toLowerCase();
@@ -95,7 +92,7 @@ export default function HomePage() {
         setUrlInput(text.trim());
       }
     } catch {
-      setPasteNotice('Clipboard blocked by browser — paste manually into the box.');
+      setPasteNotice('Clipboard blocked — paste directly into the field.');
     }
   }
 
@@ -107,7 +104,14 @@ export default function HomePage() {
     router.push(`/preview?${params.toString()}`);
   }
 
-  const quickCards = [
+  async function handleSignOut() {
+    const client = getSupabaseClient();
+    if (!client) return;
+    await client.auth.signOut();
+    router.replace('/login');
+  }
+
+  const collections = [
     { label: 'Recipes', count: counts.recipes, filter: 'Recipes', icon: Utensils, tone: styles.toneRecipe },
     { label: 'Trips', count: counts.trips, filter: 'Trips', icon: Compass, tone: styles.toneTrip },
     { label: 'Tech & Tools', count: counts.tech, filter: 'Tech & Tools', icon: Cpu, tone: styles.toneTech },
@@ -117,132 +121,135 @@ export default function HomePage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1 className="pageTitle">Pinchly</h1>
-          <p className="pageSubtitle">Pinch the good stuff into structured notes.</p>
-        </div>
-        <div className={styles.headerActions}>
-          {isSupabaseConfigured() && userEmail ? (
-            <>
-              <Link href="/settings" className={styles.profilePill} title={userEmail}>
-                <span className={styles.avatar}>
-                  {userEmail.charAt(0).toUpperCase()}
-                </span>
-                <span className={styles.profileName}>
-                  {userEmail.split('@')[0]}
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className={styles.logoutBtn}
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut size={16} />
-              </button>
-            </>
-          ) : (
-            <span className={styles.syncPill}>
-              {isSupabaseConfigured() ? 'Supabase Sync' : 'Local Mode'}
-            </span>
-          )}
-        </div>
-      </header>
-
-      <form className={styles.captureCard} onSubmit={handleAnalyze}>
-        <label htmlFor="pinchly-url" className={styles.captureLabel}>
-          Paste a link to extract &amp; structure
-        </label>
-        <div className={styles.inputRow}>
-          <input
-            id="pinchly-url"
-            type="url"
-            inputMode="url"
-            placeholder="https://youtube.com/... or any article"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            className={styles.urlInput}
-          />
+      {/* Compact mobile-only header with theme toggle & sign out */}
+      <div className={styles.mobileBar}>
+        <span className={styles.mobileBrand}>Pinchly</span>
+        <div className={styles.mobileActions}>
           <button
             type="button"
-            onClick={handlePaste}
-            className={styles.pasteBtn}
-            title="Smart paste from clipboard"
-            aria-label="Paste from clipboard"
+            onClick={toggleTheme}
+            className={styles.mobileIconBtn}
+            aria-label="Toggle theme"
           >
-            <ClipboardPaste size={18} />
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
+          {isSupabaseConfigured() && userEmail && (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className={styles.mobileIconBtn}
+              aria-label="Sign out"
+            >
+              <LogOut size={16} />
+            </button>
+          )}
         </div>
+      </div>
 
-        {pasteNotice && <p className={styles.notice}>{pasteNotice}</p>}
+      {/* Hero Section */}
+      <section className={styles.hero}>
+        <h1 className={styles.heroTitle}>Save links. Read structured notes.</h1>
+        <p className={styles.heroSubtitle}>
+          Paste a YouTube video, article, or post URL to extract and organize its key takeaways.
+        </p>
 
-        <div className={styles.captureFooter}>
-          <div className={styles.platformSlot}>
-            {platform ? (
-              <span className={styles.platformBadge}>{platform} detected</span>
-            ) : (
-              <span className={styles.hintText}>YouTube, Instagram, Web articles</span>
-            )}
+        <form className={styles.captureCard} onSubmit={handleAnalyze}>
+          <div className={styles.inputRow}>
+            <input
+              id="pinchly-url"
+              type="url"
+              inputMode="url"
+              placeholder="Paste a link to analyze…"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              className={styles.urlInput}
+              aria-label="URL to analyze"
+            />
+            <button
+              type="button"
+              onClick={handlePaste}
+              className={styles.pasteBtn}
+              title="Paste from clipboard"
+              aria-label="Paste from clipboard"
+            >
+              <ClipboardPaste size={18} />
+            </button>
+            <button
+              type="submit"
+              disabled={!isValid}
+              className={styles.analyzeBtn}
+              aria-label="Analyze link"
+            >
+              <Sparkles size={16} />
+              <span className={styles.analyzeLabel}>Analyze</span>
+            </button>
           </div>
-          <button type="submit" disabled={!isValid} className={styles.analyzeBtn}>
-            <span>Analyze</span>
-            <ArrowRight size={16} />
-          </button>
-        </div>
-      </form>
+          {pasteNotice && <p className={styles.notice}>{pasteNotice}</p>}
+        </form>
+      </section>
 
+      {/* Bento Collections Grid */}
       <section className={styles.section}>
-        <h2 className="sectionLabel">Collections</h2>
-        <div className={styles.collectionsRow}>
-          {quickCards.map(({ label, count, filter, icon: Icon, tone }) => (
+        <div className={styles.sectionHead}>
+          <h2 className="sectionLabel">Collections</h2>
+        </div>
+        <div className={styles.bentoGrid}>
+          {collections.map(({ label, count, filter, icon: Icon, tone }) => (
             <Link
               key={label}
               href={`/library?category=${encodeURIComponent(filter)}`}
               className={styles.collectionCard}
             >
-              <span className={`${styles.iconChip} ${tone}`}>
-                <Icon size={18} />
-              </span>
-              <span className={styles.collectionCount}>{count}</span>
+              <div className={styles.collectionTop}>
+                <span className={`${styles.iconWell} ${tone}`}>
+                  <Icon size={18} />
+                </span>
+                <span className={styles.countBadge}>{count}</span>
+              </div>
               <span className={styles.collectionName}>{label}</span>
             </Link>
           ))}
         </div>
       </section>
 
+      {/* Recent Pinches with Real Cover Thumbnails */}
       <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <h2 className="sectionLabel">Recent Notes</h2>
+        <div className={styles.sectionHead}>
+          <h2 className="sectionLabel">Recent Pinches</h2>
           {notes.length > 0 && (
             <Link href="/library" className={styles.seeAll}>
-              See all
+              View library <ArrowRight size={14} />
             </Link>
           )}
         </div>
 
         {loading ? (
-          <div className={styles.emptyCard}>Loading your library…</div>
+          <div className={styles.emptyCard}>Loading your notes…</div>
         ) : notes.length === 0 ? (
           <div className={styles.emptyCard}>
             <Bookmark size={22} className={styles.emptyIcon} />
-            <p className={styles.emptyTitle}>No saved notes yet</p>
+            <p className={styles.emptyTitle}>Your library is empty</p>
             <p className={styles.emptyText}>
-              Paste any YouTube, recipe, travel, or article link above to create your first structured note.
+              Paste a link above to save your first structured note.
             </p>
           </div>
         ) : (
-          <div className={styles.listCard}>
+          <div className={styles.recentGrid}>
             {notes.slice(0, 6).map((note) => (
-              <Link key={note.id} href={`/note/${note.id}`} className={styles.noteRow}>
-                <div className={styles.noteBody}>
-                  <span className={styles.noteTitle}>{note.title}</span>
-                  <span className={styles.noteMeta}>
+              <Link key={note.id} href={`/note/${note.id}`} className={styles.recentCard}>
+                <div className={styles.thumbWrap}>
+                  <NoteThumb
+                    src={note.thumbnail_url}
+                    category={note.category}
+                    alt={note.title}
+                  />
+                </div>
+                <div className={styles.recentBody}>
+                  <span className={styles.recentMeta}>
                     {note.category} · {note.source_platform}
                   </span>
+                  <h3 className={styles.recentTitle}>{note.title}</h3>
                 </div>
-                <ArrowRight size={15} className={styles.chevron} />
               </Link>
             ))}
           </div>

@@ -1,8 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, Loader2, RefreshCw, Smartphone } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Loader2,
+  Moon,
+  RefreshCw,
+  Sliders,
+  Smartphone,
+  Sun,
+} from 'lucide-react';
 import { SecurityCard } from '@/components/SecurityCard';
+import { useTheme } from '@/components/ThemeProvider';
 import { authedFetch } from '@/lib/auth-fetch';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '@/lib/settings';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -10,13 +22,15 @@ import type { AiProviderMode, PinchlySettings } from '@/lib/types';
 import styles from './settings.module.css';
 
 export default function SettingsPage() {
+  const { theme, setTheme } = useTheme();
   const [settings, setSettings] = useState<PinchlySettings>(DEFAULT_SETTINGS);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [showGemini, setShowGemini] = useState(false);
   const [showGroq, setShowGroq] = useState(false);
   const [showNotion, setShowNotion] = useState(false);
   const [showMeta, setShowMeta] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [origin, setOrigin] = useState('https://your-pinchly-url.vercel.app');
+  const [origin, setOrigin] = useState('https://pinchly.vercel.app');
 
   const [geminiModels, setGeminiModels] = useState<string[]>([]);
   const [geminiTesting, setGeminiTesting] = useState(false);
@@ -31,8 +45,21 @@ export default function SettingsPage() {
     if (typeof window !== 'undefined') setOrigin(window.location.origin);
   }, []);
 
+  function update<K extends keyof PinchlySettings>(key: K, value: PinchlySettings[K]) {
+    setSettings((prev) => ({ ...prev, [key]: value }));
+    setSaved(false);
+  }
+
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    saveSettings(settings);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  }
+
   async function testAndFetchModels(provider: 'gemini' | 'groq') {
-    const apiKey = provider === 'gemini' ? settings.geminiApiKey.trim() : settings.groqApiKey.trim();
+    const apiKey =
+      provider === 'gemini' ? settings.geminiApiKey.trim() : settings.groqApiKey.trim();
     const setTesting = provider === 'gemini' ? setGeminiTesting : setGroqTesting;
     const setStatus = provider === 'gemini' ? setGeminiStatus : setGroqStatus;
     const setModels = provider === 'gemini' ? setGeminiModels : setGroqModels;
@@ -67,7 +94,7 @@ export default function SettingsPage() {
       }
       setStatus({
         ok: true,
-        text: `Connected! ${list.length} models found · selected ${nextModel}`,
+        text: `Connected · ${list.length} models found · selected ${nextModel}`,
       });
     } catch (err) {
       setStatus({
@@ -79,31 +106,46 @@ export default function SettingsPage() {
     }
   }
 
-  function update<K extends keyof PinchlySettings>(key: K, value: PinchlySettings[K]) {
-    setSettings((prev) => ({ ...prev, [key]: value }));
-    setSaved(false);
-  }
-
-  function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    saveSettings(settings);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  }
-
   const supabaseReady = isSupabaseConfigured();
 
   return (
     <form className={styles.page} onSubmit={handleSave}>
       <header>
         <h1 className="pageTitle">Settings</h1>
-        <p className="pageSubtitle">Keys stay only in this browser (BYOK).</p>
+        <p className="pageSubtitle">Account, appearance, sync, and integrations.</p>
       </header>
 
       <SecurityCard />
 
       <section className={styles.group}>
-        <h2 className="sectionLabel">Database Sync</h2>
+        <h2 className="sectionLabel">Appearance</h2>
+        <div className={styles.card}>
+          <div className={styles.rowBetween}>
+            <span className={styles.rowTitle}>Theme</span>
+            <div className={styles.themeSwitch} role="group" aria-label="Theme mode">
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                className={`${styles.themeOption} ${theme === 'dark' ? styles.themeActive : ''}`}
+              >
+                <Moon size={14} />
+                <span>Hyper Dark</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                className={`${styles.themeOption} ${theme === 'light' ? styles.themeActive : ''}`}
+              >
+                <Sun size={14} />
+                <span>Soft Light</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.group}>
+        <h2 className="sectionLabel">Sync &amp; Language</h2>
         <div className={styles.card}>
           <div className={styles.rowBetween}>
             <span className={styles.rowTitle}>Supabase Cloud Sync</span>
@@ -113,29 +155,11 @@ export default function SettingsPage() {
           </div>
           <p className={styles.helper}>
             {supabaseReady
-              ? 'Notes sync across your iPhone and PC through Supabase.'
-              : 'Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to web/.env.local to turn on cloud sync.'}
+              ? 'Notes sync across desktop and mobile through Supabase with per-user RLS.'
+              : 'Add Supabase environment variables to enable cloud sync.'}
           </p>
-        </div>
-      </section>
 
-      <section className={styles.group}>
-        <h2 className="sectionLabel">AI Provider Routing</h2>
-        <div className={styles.card}>
-          <label htmlFor="ai-mode" className={styles.label}>
-            Mode
-          </label>
-          <select
-            id="ai-mode"
-            value={settings.aiMode}
-            onChange={(e) => update('aiMode', e.target.value as AiProviderMode)}
-            className={styles.input}
-          >
-            <option value="smartAuto">Smart Auto (Groq ≤ 10k, Gemini &gt; 10k + fallback)</option>
-            <option value="gemini">Gemini Only</option>
-            <option value="groq">Groq Only</option>
-            <option value="offline">Offline Extractor Only</option>
-          </select>
+          <div className={styles.divider} />
 
           <label htmlFor="language" className={styles.label}>
             Output Language
@@ -153,209 +177,240 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      {/* Collapsible Advanced / AI Routing Accordion */}
       <section className={styles.group}>
-        <h2 className="sectionLabel">BYOK API Keys</h2>
-        <div className={styles.card}>
-          <label htmlFor="gemini-key" className={styles.label}>
-            Gemini API Key
-          </label>
-          <div className={styles.secretRow}>
-            <input
-              id="gemini-key"
-              type={showGemini ? 'text' : 'password'}
-              value={settings.geminiApiKey}
-              onChange={(e) => update('geminiApiKey', e.target.value)}
-              placeholder="AIza..."
-              className={styles.input}
-            />
-            <button
-              type="button"
-              onClick={() => setShowGemini((v) => !v)}
-              className={styles.eyeBtn}
-              aria-label="Toggle Gemini key visibility"
-            >
-              {showGemini ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
+        <button
+          type="button"
+          className={styles.accordionTrigger}
+          onClick={() => setAdvancedOpen((v) => !v)}
+          aria-expanded={advancedOpen}
+        >
+          <div className={styles.accordionLeft}>
+            <span className={styles.accordionIcon}>
+              <Sliders size={16} />
+            </span>
+            <div>
+              <div className={styles.rowTitle}>Advanced / AI Routing</div>
+              <div className={styles.accordionSub}>
+                BYOK API keys, model selection, Notion &amp; Meta oEmbed
+              </div>
+            </div>
           </div>
-          {geminiModels.length > 0 ? (
-            <select
-              value={settings.geminiModelId}
-              onChange={(e) => update('geminiModelId', e.target.value)}
-              className={styles.input}
-              aria-label="Gemini Model"
-            >
-              {geminiModels.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type="text"
-              value={settings.geminiModelId}
-              onChange={(e) => update('geminiModelId', e.target.value)}
-              placeholder="Auto-select latest available model"
-              className={styles.input}
-              aria-label="Gemini Model ID"
-            />
-          )}
-          <div className={styles.testRow}>
-            <button
-              type="button"
-              onClick={() => testAndFetchModels('gemini')}
-              disabled={geminiTesting}
-              className={styles.testBtn}
-            >
-              {geminiTesting ? <Loader2 size={14} className={styles.spinner} /> : <RefreshCw size={14} />}
-              <span>{geminiTesting ? 'Testing…' : 'Test & Fetch Models'}</span>
-            </button>
-          </div>
-          {geminiStatus && (
-            <p className={geminiStatus.ok ? styles.statusOk : styles.statusErr}>
-              {geminiStatus.text}
-            </p>
-          )}
-
-          <div className={styles.divider} />
-
-          <label htmlFor="groq-key" className={styles.label}>
-            Groq API Key
-          </label>
-          <div className={styles.secretRow}>
-            <input
-              id="groq-key"
-              type={showGroq ? 'text' : 'password'}
-              value={settings.groqApiKey}
-              onChange={(e) => update('groqApiKey', e.target.value)}
-              placeholder="gsk_..."
-              className={styles.input}
-            />
-            <button
-              type="button"
-              onClick={() => setShowGroq((v) => !v)}
-              className={styles.eyeBtn}
-              aria-label="Toggle Groq key visibility"
-            >
-              {showGroq ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
-          </div>
-          {groqModels.length > 0 ? (
-            <select
-              value={settings.groqModelId}
-              onChange={(e) => update('groqModelId', e.target.value)}
-              className={styles.input}
-              aria-label="Groq Model"
-            >
-              {groqModels.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type="text"
-              value={settings.groqModelId}
-              onChange={(e) => update('groqModelId', e.target.value)}
-              placeholder="Auto-select latest available model"
-              className={styles.input}
-              aria-label="Groq Model ID"
-            />
-          )}
-          <div className={styles.testRow}>
-            <button
-              type="button"
-              onClick={() => testAndFetchModels('groq')}
-              disabled={groqTesting}
-              className={styles.testBtn}
-            >
-              {groqTesting ? <Loader2 size={14} className={styles.spinner} /> : <RefreshCw size={14} />}
-              <span>{groqTesting ? 'Testing…' : 'Test & Fetch Models'}</span>
-            </button>
-          </div>
-          {groqStatus && (
-            <p className={groqStatus.ok ? styles.statusOk : styles.statusErr}>
-              {groqStatus.text}
-            </p>
-          )}
-        </div>
-      </section>
-
-      <section className={styles.group}>
-        <h2 className="sectionLabel">Notion Export (Optional)</h2>
-        <div className={styles.card}>
-          <label htmlFor="notion-token" className={styles.label}>
-            Integration Token
-          </label>
-          <div className={styles.secretRow}>
-            <input
-              id="notion-token"
-              type={showNotion ? 'text' : 'password'}
-              value={settings.notionToken}
-              onChange={(e) => update('notionToken', e.target.value)}
-              placeholder="ntn_..."
-              className={styles.input}
-            />
-            <button
-              type="button"
-              onClick={() => setShowNotion((v) => !v)}
-              className={styles.eyeBtn}
-              aria-label="Toggle Notion token visibility"
-            >
-              {showNotion ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
-          </div>
-
-          <label htmlFor="notion-db" className={styles.label}>
-            Database ID
-          </label>
-          <input
-            id="notion-db"
-            type="text"
-            value={settings.notionDatabaseId}
-            onChange={(e) => update('notionDatabaseId', e.target.value)}
-            placeholder="32-character database ID"
-            className={styles.input}
+          <ChevronDown
+            size={18}
+            className={`${styles.chevron} ${advancedOpen ? styles.chevronOpen : ''}`}
           />
-        </div>
-      </section>
+        </button>
 
-      <section className={styles.group}>
-        <h2 className="sectionLabel">Meta oEmbed API (Instagram &amp; Facebook)</h2>
-        <div className={styles.card}>
-          <label htmlFor="meta-token" className={styles.label}>
-            Meta App Access Token (App_ID|Client_Token)
-          </label>
-          <div className={styles.secretRow}>
-            <input
-              id="meta-token"
-              type={showMeta ? 'text' : 'password'}
-              value={settings.metaAccessToken}
-              onChange={(e) => update('metaAccessToken', e.target.value)}
-              placeholder="123456789|abcdef..."
-              className={styles.input}
-            />
-            <button
-              type="button"
-              onClick={() => setShowMeta((v) => !v)}
-              className={styles.eyeBtn}
-              aria-label="Toggle Meta token visibility"
-            >
-              {showMeta ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
+        {advancedOpen && (
+          <div className={styles.accordionPanel}>
+            <div className={styles.card}>
+              <label htmlFor="ai-mode" className={styles.label}>
+                Routing Mode
+              </label>
+              <select
+                id="ai-mode"
+                value={settings.aiMode}
+                onChange={(e) => update('aiMode', e.target.value as AiProviderMode)}
+                className={styles.input}
+              >
+                <option value="smartAuto">Smart Auto (Groq ≤ 10k, Gemini &gt; 10k + fallback)</option>
+                <option value="gemini">Gemini Only</option>
+                <option value="groq">Groq Only</option>
+                <option value="offline">Offline Extractor Only</option>
+              </select>
+
+              <div className={styles.divider} />
+
+              <label htmlFor="gemini-key" className={styles.label}>
+                Gemini API Key
+              </label>
+              <div className={styles.secretRow}>
+                <input
+                  id="gemini-key"
+                  type={showGemini ? 'text' : 'password'}
+                  value={settings.geminiApiKey}
+                  onChange={(e) => update('geminiApiKey', e.target.value)}
+                  placeholder="AIza..."
+                  className={styles.input}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowGemini((v) => !v)}
+                  className={styles.eyeBtn}
+                  aria-label="Toggle Gemini key visibility"
+                >
+                  {showGemini ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {geminiModels.length > 0 ? (
+                <select
+                  value={settings.geminiModelId}
+                  onChange={(e) => update('geminiModelId', e.target.value)}
+                  className={styles.input}
+                  aria-label="Gemini Model"
+                >
+                  {geminiModels.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={settings.geminiModelId}
+                  onChange={(e) => update('geminiModelId', e.target.value)}
+                  placeholder="Auto-select latest available model"
+                  className={styles.input}
+                  aria-label="Gemini Model ID"
+                />
+              )}
+              <div className={styles.testRow}>
+                <button
+                  type="button"
+                  onClick={() => testAndFetchModels('gemini')}
+                  disabled={geminiTesting}
+                  className={styles.testBtn}
+                >
+                  {geminiTesting ? <Loader2 size={14} className={styles.spinner} /> : <RefreshCw size={14} />}
+                  <span>{geminiTesting ? 'Testing…' : 'Test & Fetch Models'}</span>
+                </button>
+              </div>
+              {geminiStatus && (
+                <p className={geminiStatus.ok ? styles.statusOk : styles.statusErr}>
+                  {geminiStatus.text}
+                </p>
+              )}
+
+              <div className={styles.divider} />
+
+              <label htmlFor="groq-key" className={styles.label}>
+                Groq API Key
+              </label>
+              <div className={styles.secretRow}>
+                <input
+                  id="groq-key"
+                  type={showGroq ? 'text' : 'password'}
+                  value={settings.groqApiKey}
+                  onChange={(e) => update('groqApiKey', e.target.value)}
+                  placeholder="gsk_..."
+                  className={styles.input}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowGroq((v) => !v)}
+                  className={styles.eyeBtn}
+                  aria-label="Toggle Groq key visibility"
+                >
+                  {showGroq ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {groqModels.length > 0 ? (
+                <select
+                  value={settings.groqModelId}
+                  onChange={(e) => update('groqModelId', e.target.value)}
+                  className={styles.input}
+                  aria-label="Groq Model"
+                >
+                  {groqModels.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={settings.groqModelId}
+                  onChange={(e) => update('groqModelId', e.target.value)}
+                  placeholder="Auto-select latest available model"
+                  className={styles.input}
+                  aria-label="Groq Model ID"
+                />
+              )}
+              <div className={styles.testRow}>
+                <button
+                  type="button"
+                  onClick={() => testAndFetchModels('groq')}
+                  disabled={groqTesting}
+                  className={styles.testBtn}
+                >
+                  {groqTesting ? <Loader2 size={14} className={styles.spinner} /> : <RefreshCw size={14} />}
+                  <span>{groqTesting ? 'Testing…' : 'Test & Fetch Models'}</span>
+                </button>
+              </div>
+              {groqStatus && (
+                <p className={groqStatus.ok ? styles.statusOk : styles.statusErr}>
+                  {groqStatus.text}
+                </p>
+              )}
+
+              <div className={styles.divider} />
+
+              <label htmlFor="notion-token" className={styles.label}>
+                Notion Integration Token
+              </label>
+              <div className={styles.secretRow}>
+                <input
+                  id="notion-token"
+                  type={showNotion ? 'text' : 'password'}
+                  value={settings.notionToken}
+                  onChange={(e) => update('notionToken', e.target.value)}
+                  placeholder="ntn_..."
+                  className={styles.input}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNotion((v) => !v)}
+                  className={styles.eyeBtn}
+                  aria-label="Toggle Notion token visibility"
+                >
+                  {showNotion ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              <input
+                id="notion-db"
+                type="text"
+                value={settings.notionDatabaseId}
+                onChange={(e) => update('notionDatabaseId', e.target.value)}
+                placeholder="Notion Database ID or full database URL"
+                className={styles.input}
+              />
+
+              <div className={styles.divider} />
+
+              <label htmlFor="meta-token" className={styles.label}>
+                Meta oEmbed Access Token (Instagram &amp; Facebook)
+              </label>
+              <div className={styles.secretRow}>
+                <input
+                  id="meta-token"
+                  type={showMeta ? 'text' : 'password'}
+                  value={settings.metaAccessToken}
+                  onChange={(e) => update('metaAccessToken', e.target.value)}
+                  placeholder="APP_ID|CLIENT_TOKEN"
+                  className={styles.input}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowMeta((v) => !v)}
+                  className={styles.eyeBtn}
+                  aria-label="Toggle Meta token visibility"
+                >
+                  {showMeta ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
           </div>
-          <p className={styles.helper}>
-            Create a Meta App at developers.facebook.com → add <strong>oEmbed Read</strong> product → paste <code>APP_ID|CLIENT_TOKEN</code> here.
-          </p>
-        </div>
+        )}
       </section>
 
       <button type="submit" className={styles.saveBtn}>
         {saved ? (
           <>
             <Check size={17} />
-            <span>Saved!</span>
+            <span>Settings Saved</span>
           </>
         ) : (
           <span>Save Settings</span>
@@ -363,17 +418,17 @@ export default function SettingsPage() {
       </button>
 
       <section className={styles.group}>
-        <h2 className="sectionLabel">iPhone Share Sheet Setup</h2>
+        <h2 className="sectionLabel">iPhone Share Sheet</h2>
         <div className={styles.card}>
           <div className={styles.shortcutHeader}>
-            <Smartphone size={18} className={styles.shortcutIcon} />
+            <Smartphone size={17} className={styles.shortcutIcon} />
             <span className={styles.rowTitle}>Add “Share to Pinchly” Shortcut</span>
           </div>
           <ol className={styles.steps}>
-            <li>Open the <strong>Shortcuts</strong> app on iPhone → tap <strong>+</strong>.</li>
-            <li>Tap shortcut info (<strong>i</strong>) → enable <strong>Show in Share Sheet</strong> (URLs &amp; Text).</li>
-            <li>Add action <strong>URL</strong>: <code>{origin}/preview?url=</code> followed by <strong>Shortcut Input</strong>.</li>
-            <li>Add action <strong>Open URLs</strong>. Done — share any Reel, YouTube video, or link straight into Pinchly!</li>
+            <li>Open <strong>Shortcuts</strong> on iPhone → tap <strong>+</strong>.</li>
+            <li>Enable <strong>Show in Share Sheet</strong> (URLs &amp; Text).</li>
+            <li>Add <strong>URL</strong>: <code>{origin}/preview?url=</code> + <strong>Shortcut Input</strong>.</li>
+            <li>Add <strong>Open URLs</strong>.</li>
           </ol>
         </div>
       </section>

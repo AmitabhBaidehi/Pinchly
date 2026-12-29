@@ -15,6 +15,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   min-height: 100%;
   overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 a {
@@ -35,11 +36,13 @@ button {
   cursor: pointer;
 }
 
-/* Shell container keeps mobile-first iOS ergonomics on iPhone and clean centered layout on desktop */
 .appShell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  background-image: var(--hero-glow);
+  background-repeat: no-repeat;
+  background-size: 100% 420px;
 }
 
 .appMain {
@@ -52,37 +55,35 @@ button {
 
 @media (min-width: 768px) {
   .appMain {
-    padding: 28px 24px calc(var(--tabbar-height) + 40px);
+    padding: 32px 28px 56px;
   }
 }
 
-/* Accessible focus outlines */
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-/* Shared minimal typography helpers */
 .pageTitle {
-  font-size: 2rem;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   line-height: 1.15;
   margin: 0;
 }
 
 .pageSubtitle {
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   color: var(--text-secondary);
   margin: 6px 0 0;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .sectionLabel {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-secondary);
-  margin: 0 0 8px 4px;
+  margin: 0;
 }

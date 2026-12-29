@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { TabBar } from './TabBar';
+import { TopBar } from './TopBar';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -106,6 +107,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="appShell">
+      {!isPublicRoute && <TopBar />}
       <main className="appMain">{allowed || isPublicRoute ? children : null}</main>
       {!isPublicRoute && <TabBar />}
     </div>

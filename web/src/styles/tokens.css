@@ -1,104 +1,139 @@
 /*
- * Pinchly Design Tokens
- * Mapped directly from lib/core/theme/app_colors.dart (Apple iOS Clean Light & Dark)
+ * Pinchly Dual-Theme Design Tokens
+ * Hyper Dark & Soft Light — zero Tailwind, pure CSS custom properties
  */
 
-:root {
-  color-scheme: light dark;
+:root,
+[data-theme='light'] {
+  color-scheme: light;
 
-  /* Apple iOS Clean Light Palette */
-  --bg: #f2f2f7;
+  /* Soft Light */
+  --bg: #f6f7fb;
   --surface: #ffffff;
-  --surface-variant: #e5e5ea;
-  --surface-elevated: rgba(255, 255, 255, 0.86);
-  --outline: #d1d1d6;
-  --hairline: rgba(60, 60, 67, 0.14);
+  --surface-variant: #eef1f6;
+  --surface-elevated: rgba(255, 255, 255, 0.84);
+  --hairline: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
 
-  --primary: #007aff;
-  --primary-hover: #0066d6;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
   --on-primary: #ffffff;
-  --primary-soft: #e5f1ff;
-  --primary-soft-ink: #004085;
+  --primary-soft: rgba(37, 99, 235, 0.1);
+  --primary-soft-ink: #1d4ed8;
 
-  --secondary: #5856d6;
-  --secondary-soft: #ebebfa;
-  --secondary-soft-ink: #2c2a80;
+  --secondary: #4f46e5;
+  --secondary-soft: rgba(79, 70, 229, 0.1);
+  --secondary-soft-ink: #4338ca;
 
-  --tertiary: #34c759;
-  --tertiary-soft: #e8f9ed;
-  --tertiary-soft-ink: #0d5e22;
+  --tertiary: #059669;
+  --tertiary-soft: rgba(5, 150, 105, 0.1);
+  --tertiary-soft-ink: #047857;
 
-  --recipe: #ff9500;
-  --recipe-soft: #fff4e5;
-  --recipe-soft-ink: #995800;
-  --trip: #007aff;
-  --tech: #5856d6;
+  --recipe: #d97706;
+  --recipe-soft: rgba(217, 119, 6, 0.12);
+  --recipe-soft-ink: #b45309;
 
-  --text-primary: #000000;
-  --text-secondary: #6c6c70;
-  --text-tertiary: #8e8e93;
+  --trip: #2563eb;
+  --trip-soft: rgba(37, 99, 235, 0.1);
 
-  --success: #34c759;
-  --error: #ff3b30;
-  --error-soft: #ffeceb;
-  --warning: #ff9500;
+  --tech: #7c3aed;
+  --tech-soft: rgba(124, 58, 237, 0.1);
 
-  /* Geometry & Motion */
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --text-tertiary: #94a3b8;
+
+  --success: #059669;
+  --error: #dc2626;
+  --error-soft: rgba(220, 38, 38, 0.09);
+  --warning: #d97706;
+
+  --hero-glow: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    rgba(37, 99, 235, 0.08),
+    transparent 70%
+  );
+  --scrim-bottom: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.45) 45%,
+    transparent 100%
+  );
+
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
+  --radius-xl: 22px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.03);
-  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
+  --shadow-raised: 0 12px 32px rgba(15, 23, 42, 0.1);
 
+  --topbar-height: 62px;
   --tabbar-height: 64px;
-  --max-content-width: 720px;
+  --max-content-width: 1152px; /* max-w-6xl */
 
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
     'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-variant: #2c2c2e;
-    --surface-elevated: rgba(28, 28, 30, 0.86);
-    --outline: #3a3a3c;
-    --hairline: rgba(255, 255, 255, 0.12);
+[data-theme='dark'] {
+  color-scheme: dark;
 
-    --primary: #0a84ff;
-    --primary-hover: #2f96ff;
-    --on-primary: #ffffff;
-    --primary-soft: #003875;
-    --primary-soft-ink: #d0e6ff;
+  /* Hyper Dark */
+  --bg: #0b0d12;
+  --surface: #12161f;
+  --surface-variant: #181d29;
+  --surface-elevated: rgba(18, 22, 31, 0.82);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-    --secondary: #5e5ce6;
-    --secondary-soft: #2e2c78;
-    --secondary-soft-ink: #e0e0ff;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --on-primary: #ffffff;
+  --primary-soft: rgba(59, 130, 246, 0.14);
+  --primary-soft-ink: #93c5fd;
 
-    --tertiary: #30d158;
-    --tertiary-soft: #104c20;
-    --tertiary-soft-ink: #d2f7dc;
+  --secondary: #818cf8;
+  --secondary-soft: rgba(129, 140, 248, 0.14);
+  --secondary-soft-ink: #c7d2fe;
 
-    --recipe: #ff9f0a;
-    --recipe-soft: #3a2700;
-    --recipe-soft-ink: #ffd280;
-    --trip: #0a84ff;
-    --tech: #5e5ce6;
+  --tertiary: #34d399;
+  --tertiary-soft: rgba(52, 211, 153, 0.14);
+  --tertiary-soft-ink: #6ee7b7;
 
-    --text-primary: #ffffff;
-    --text-secondary: #aeaeb2;
-    --text-tertiary: #8e8e93;
+  --recipe: #fbbf24;
+  --recipe-soft: rgba(251, 191, 36, 0.13);
+  --recipe-soft-ink: #fde68a;
 
-    --success: #30d158;
-    --error: #ff453a;
-    --error-soft: #3b1210;
-    --warning: #ff9f0a;
+  --trip: #60a5fa;
+  --trip-soft: rgba(59, 130, 246, 0.14);
 
-    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04);
-    --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.5);
-  }
+  --tech: #a78bfa;
+  --tech-soft: rgba(167, 139, 250, 0.14);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-tertiary: #64748b;
+
+  --success: #34d399;
+  --error: #f87171;
+  --error-soft: rgba(248, 113, 113, 0.12);
+  --warning: #fbbf24;
+
+  --hero-glow: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    rgba(59, 130, 246, 0.16),
+    transparent 70%
+  );
+  --scrim-bottom: linear-gradient(
+    to top,
+    rgba(18, 22, 31, 0.98) 0%,
+    rgba(18, 22, 31, 0.5) 48%,
+    transparent 100%
+  );
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.32);
+  --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
