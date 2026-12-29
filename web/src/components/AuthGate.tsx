@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import type { Session } from '@supabase/supabase-js';
 import { ShieldCheck } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { TabBar } from './TabBar';
@@ -32,55 +33,74 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    async function verify() {
-      const { data: sessionData } = await client!.auth.getSession();
-      const session = sessionData.session;
+    async function applySession(session: Session | null) {
+      if (!active) return;
 
       if (!session) {
-        if (active) {
-          if (isLoginRoute) {
-            setAllowed(true);
-          } else {
-            setAllowed(false);
-            router.replace('/login');
-          }
-          setChecking(false);
-        }
-        return;
-      }
-
-      // Enforce MFA (Authenticator app) if the user has enrolled a verified TOTP factor
-      const { data: aalData } = await client!.auth.mfa.getAuthenticatorAssuranceLevel();
-      const needsMfa =
-        aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2';
-
-      if (needsMfa && !isLoginRoute) {
-        if (active) {
-          setAllowed(false);
-          router.replace('/login?mfa=1');
-          setChecking(false);
-        }
-        return;
-      }
-
-      if (active) {
-        if (isLoginRoute && !needsMfa) {
-          router.replace('/');
-        } else {
+        if (isLoginRoute) {
           setAllowed(true);
+        } else {
+          setAllowed(false);
+          router.replace('/login');
         }
         setChecking(false);
+        return;
       }
+
+      // Check MFA assurance level safely (never deadlock onAuthStateChange)
+      let needsMfa = false;
+      try {
+        const { data: aalData } = await client!.auth.mfa.getAuthenticatorAssuranceLevel();
+        needsMfa = aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2';
+      } catch {
+        needsMfa = false;
+      }
+
+      if (!active) return;
+
+      if (needsMfa && !isLoginRoute) {
+        setAllowed(false);
+        router.replace('/login?mfa=1');
+        setChecking(false);
+        return;
+      }
+
+      if (isLoginRoute && !needsMfa) {
+        setAllowed(false);
+        router.replace('/');
+      } else {
+        setAllowed(true);
+      }
+      setChecking(false);
     }
 
-    verify();
+    // Safety fallback so UI can never spin forever after an OAuth callback
+    const safetyTimer = setTimeout(() => {
+      if (active) {
+        setChecking(false);
+      }
+    }, 4500);
 
-    const { data: sub } = client.auth.onAuthStateChange(() => {
-      verify();
+    client.auth
+      .getSession()
+      .then(({ data }) => applySession(data.session))
+      .catch(() => {
+        if (active) {
+          if (!isLoginRoute) router.replace('/login');
+          setChecking(false);
+        }
+      });
+
+    // Defer async work out of onAuthStateChange to avoid Supabase GoTrue lock deadlock
+    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => {
+        applySession(session);
+      }, 0);
     });
 
     return () => {
       active = false;
+      clearTimeout(safetyTimer);
       sub.subscription.unsubscribe();
     };
   }, [pathname, isLoginRoute, router]);
