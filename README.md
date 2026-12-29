@@ -1,27 +1,29 @@
 # Pinchly
 
-**Save links. Read structured notes.**  
-A **bootstrapped, \$0-cost, BYOK (Bring Your Own Key)** personal knowledge clipper available as both an **Android app (Flutter)** and a **responsive Web / PWA (Next.js)** for iPhone, Android, Windows, and macOS.
+**Pinch the good stuff.**  
+A local-first, BYOK (Bring Your Own Key) **Flutter Android app & Next.js Web/PWA** that turns shared URLs, YouTube videos, social media posts, and web articles into structured, searchable, offline-ready knowledge notes using on-device OCR and AI (Google Gemini & Groq).
 
 ---
 
-## Why Pinchly Is Built This Way
+## What Pinchly Solves
+
+Useful recipes, travel guides, tutorials, and tool lists get buried in browser tabs, chat threads, and social media "Saved" folders as raw links. They are hard to search, lack structure, and disappear if a post is deleted or locked behind a login wall.
+
+Pinchly turns that clutter into a clean, searchable library in 3 steps:
+1. **Capture** — Paste any URL (with smart clipboard paste) or share straight from **Android Share Sheet** / **iPhone iOS 26 Share Sheet Shortcut**.
+2. **Extract & Enrich** — Pulls article text, metadata, YouTube transcripts, real source hyperlinks, and (on Android) **zero-click on-device ML Kit thumbnail OCR**. Supports **Official Meta oEmbed** for Instagram & Facebook.
+3. **Structure, Sync & Export** — Routes content through **Groq** (`<= 10,000` chars) or **Gemini** (`> 10,000` chars) with **zero-hardcode self-healing model selection** (auto-discovers latest available models and recovers on `404` deprecations). Next-step links are **live-verified server-side**, notes and settings sync across devices via **Supabase RLS**, and you can export cleanly to:
+   - **Notion** (native rich-text blocks, cover image, emoji icon, auto-properties, and category-specific 2-column templates — zero raw Markdown characters).
+   - **Google NotebookLM** (single or bulk clean `.md` downloads).
+   - **Microsoft OneNote / Google Docs** (rich HTML + plain-text clipboard copy with iOS/desktop fallbacks).
+
+---
+
+## Why It Is Built This Way
 
 Pinchly is an independent **bootstrap project** built with one simple goal: **give users a real, private, full-featured product without making them pay a subscription** — no SaaS paywall, no paid servers, no MacBook, and no \$99/year Apple Developer account needed to use it on an iPhone.
 
 Because everything runs on **free tiers** (Supabase, Vercel, Cloudflare Turnstile, Google AI Studio, and Groq) and your **own API keys**, there is a short **one-time setup** to get your own private instance running. Once set up, it works seamlessly across desktop and mobile for **\$0/month**.
-
----
-
-## What Pinchly Does
-
-1. **Capture** — Paste any URL (with smart clipboard paste) or share straight from **Android Share Sheet** / **iPhone iOS 26 Share Sheet Shortcut**.
-2. **Extract & Enrich** — Pulls article text, metadata, YouTube transcripts, real source hyperlinks, and (on Android) **zero-click on-device ML Kit thumbnail OCR**. Supports **Official Meta oEmbed** for Instagram & Facebook.
-3. **Structure & Verify** — Routes content through **Groq** (`<= 10,000` chars) or **Gemini** (`> 10,000` chars) with **zero-hardcode self-healing model selection** (auto-discovers latest available models and recovers on `404` deprecations). Next-step links are **live-verified server-side** before being shown.
-4. **Sync & Export** — Syncs notes and settings securely across devices via **Supabase RLS**, and exports cleanly to:
-   - **Notion** (native rich-text blocks, cover image, emoji icon, auto-properties, and category-specific 2-column templates — zero raw Markdown characters).
-   - **Google NotebookLM** (single or bulk clean `.md` downloads).
-   - **Microsoft OneNote / Google Docs** (rich HTML + plain-text clipboard copy with iOS/desktop fallbacks).
 
 ---
 
