@@ -243,6 +243,28 @@ export default function NoteDetailPage() {
                     <span>Next Step</span>
                   </div>
                   <p>{schema.actionableNextStep}</p>
+                  {(() => {
+                    const urlInText = schema.actionableNextStep.match(/https?:\/\/[^\s)]+/i)?.[0];
+                    const targetUrl = schema.actionableUrl || urlInText || note.source_url;
+                    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return null;
+                    let label = 'Open link';
+                    try {
+                      label = `Open ${new URL(targetUrl).hostname.replace(/^www\./, '')}`;
+                    } catch {
+                      // keep default
+                    }
+                    return (
+                      <a
+                        href={targetUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.nextStepLink}
+                      >
+                        <span>{schema.actionableUrl || urlInText ? label : 'Open source'}</span>
+                        <ExternalLink size={14} />
+                      </a>
+                    );
+                  })()}
                 </section>
               )}
             </>

@@ -26,9 +26,15 @@ const NoteSchemaZod = z.object({
     .default([]),
   tags: z.array(z.string()).default([]),
   actionableNextStep: z.string().optional(),
+  actionableUrl: z.string().url().optional().or(z.literal('')).transform((v) => v || undefined),
 });
 
 function buildPrompt(content: ExtractedContent, categoryOverride?: string, userNotes?: string, language = 'English') {
+  const linksBlock =
+    content.links && content.links.length > 0
+      ? `Links Found in Source:\n${content.links.map((l) => `- ${l.label}: ${l.url}`).join('\n')}`
+      : '';
+
   const sourceBlob = [
     `Title: ${content.title}`,
     `Platform: ${content.platform}`,
@@ -37,6 +43,7 @@ function buildPrompt(content: ExtractedContent, categoryOverride?: string, userN
     content.description ? `Description:\n${content.description}` : '',
     content.transcriptText ? `Transcript:\n${content.transcriptText}` : '',
     content.bodyText ? `Body Text:\n${content.bodyText}` : '',
+    linksBlock,
     userNotes ? `User Notes / Caption:\n${userNotes}` : '',
   ]
     .filter(Boolean)
@@ -44,7 +51,7 @@ function buildPrompt(content: ExtractedContent, categoryOverride?: string, userN
     .slice(0, 32_000);
 
   return {
-    system: `You are Pinchly, an expert knowledge structuring assistant. Convert raw web/video/social content into a crisp, accurate, strictly grounded JSON note in ${language}. Do not invent facts not present in the source.
+    system: `You are Pinchly, an expert knowledge structuring assistant. Convert raw web/video/social content into a crisp, accurate, strictly grounded JSON note in ${language}. Do not invent facts or URLs not present in the source.
 Return ONLY valid JSON matching this exact structure:
 {
   "title": "concise clear title",
@@ -55,7 +62,8 @@ Return ONLY valid JSON matching this exact structure:
     { "heading": "e.g. Ingredients / Steps / Places / Tools / Concepts", "items": ["item 1", "item 2"] }
   ],
   "tags": ["short-tag-1", "short-tag-2"],
-  "actionableNextStep": "one short practical next step"
+  "actionableNextStep": "one short practical next step",
+  "actionableUrl": "exact URL copied ONLY from 'Links Found in Source' (or the source URL) that matches the next step, or omit if none"
 }
 ${categoryOverride ? `Use category "${categoryOverride}".` : 'Pick the best matching category.'}`,
     user: sourceBlob,

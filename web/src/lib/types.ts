@@ -48,6 +48,7 @@ export interface NoteSchema {
   sections: NoteSection[];
   tags: string[];
   actionableNextStep?: string;
+  actionableUrl?: string;
 }
 
 export interface NoteRecord {
@@ -69,6 +70,11 @@ export interface NoteRecord {
   updated_at: string;
 }
 
+export interface ExtractedLink {
+  label: string;
+  url: string;
+}
+
 export interface ExtractedContent {
   sourceUrl: string;
   canonicalUrl: string;
@@ -80,6 +86,7 @@ export interface ExtractedContent {
   bodyText?: string;
   transcriptText?: string;
   thumbnailUrl?: string;
+  links?: ExtractedLink[];
   warnings: string[];
 }
 

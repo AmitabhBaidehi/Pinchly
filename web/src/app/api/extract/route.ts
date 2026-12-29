@@ -8,7 +8,7 @@ import {
   isValidWebUrl,
   normalizeUrl,
 } from '@/lib/url-utils';
-import type { ExtractedContent } from '@/lib/types';
+import type { ExtractedContent, ExtractedLink } from '@/lib/types';
 
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB cap matching SafeHttpClientFactory
 const FETCH_TIMEOUT_MS = 15_000;
@@ -72,6 +72,28 @@ function decodeXmlEntities(str: string): string {
     .trim();
 }
 
+function extractUrlsFromText(text: string): ExtractedLink[] {
+  const matches = text.match(/https?:\/\/[^\s<>"{}|\\^`[\])]+/gi) || [];
+  const seen = new Set<string>();
+  const links: ExtractedLink[] = [];
+  for (const raw of matches) {
+    const clean = raw.replace(/[.,;:!?]+$/, '');
+    if (seen.has(clean)) continue;
+    if (/youtube\.com\/(channel|c|user)|youtu\.be|t\.co|bit\.ly\/.*sub/i.test(clean)) continue;
+    seen.add(clean);
+    let label = clean;
+    try {
+      const u = new URL(clean);
+      label = `${u.hostname.replace(/^www\./, '')}${u.pathname === '/' ? '' : u.pathname}`.slice(0, 48);
+    } catch {
+      // keep raw
+    }
+    links.push({ label, url: clean });
+    if (links.length >= 25) break;
+  }
+  return links;
+}
+
 async function extractYouTube(url: string, videoId: string): Promise<ExtractedContent> {
   const warnings: string[] = [];
   let title = `YouTube Video (${videoId})`;
@@ -133,6 +155,8 @@ async function extractYouTube(url: string, videoId: string): Promise<ExtractedCo
     warnings.push('Transcript unavailable; using video title and metadata.');
   }
 
+  const links = description ? extractUrlsFromText(description) : [];
+
   return {
     sourceUrl: url,
     canonicalUrl: normalizeUrl(url),
@@ -142,6 +166,7 @@ async function extractYouTube(url: string, videoId: string): Promise<ExtractedCo
     description,
     transcriptText,
     thumbnailUrl,
+    links,
     status: transcriptText ? 'full' : description ? 'partial' : 'metadataOnly',
     warnings,
   };
@@ -400,9 +425,28 @@ export async function POST(req: Request) {
         $('meta[property="article:author"]').attr('content')?.trim() ||
         undefined;
 
+      // Extract real hyperlinks from main content BEFORE stripping boilerplate
+      const container = $('article').first().length ? $('article').first() : $('main').first().length ? $('main').first() : $('body');
+      const seenLinks = new Set<string>();
+      const pageLinks: ExtractedLink[] = [];
+      container.find('a[href]').each((_, el) => {
+        if (pageLinks.length >= 25) return;
+        const href = $(el).attr('href')?.trim() || '';
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('javascript:')) return;
+        try {
+          const abs = new URL(href, finalUrl).toString();
+          if (!/^https?:\/\//i.test(abs) || seenLinks.has(abs)) return;
+          if (/\/(login|signin|signup|privacy|terms|share|intent\/tweet)/i.test(abs)) return;
+          seenLinks.add(abs);
+          const label = $(el).text().replace(/\s+/g, ' ').trim().slice(0, 60) || abs;
+          pageLinks.push({ label, url: abs });
+        } catch {
+          // ignore malformed href
+        }
+      });
+
       // Strip boilerplate elements for clean article text
       $('script, style, nav, footer, header, aside, noscript, svg, iframe').remove();
-      const container = $('article').first().length ? $('article').first() : $('main').first().length ? $('main').first() : $('body');
       const bodyText = container
         .text()
         .replace(/\s+/g, ' ')
@@ -424,6 +468,7 @@ export async function POST(req: Request) {
         description,
         bodyText: bodyText.length > 120 ? bodyText : undefined,
         thumbnailUrl,
+        links: pageLinks,
         status: loginWall
           ? 'loginRequired'
           : bodyText.length > 300
