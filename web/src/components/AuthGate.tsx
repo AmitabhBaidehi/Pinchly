@@ -8,104 +8,102 @@ import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { TabBar } from './TabBar';
 import { TopBar } from './TopBar';
 
+type GateStatus = 'checking' | 'signed-out' | 'needs-mfa' | 'ready';
+
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isLoginRoute = pathname === '/login';
   const isPublicRoute = isLoginRoute || pathname === '/privacy';
 
-  const [checking, setChecking] = useState(true);
-  const [allowed, setAllowed] = useState(false);
+  const [status, setStatus] = useState<GateStatus>(() =>
+    isSupabaseConfigured() ? 'checking' : 'ready'
+  );
 
+  // 1. Subscribe to Supabase Auth ONCE (never re-subscribe on route changes)
   useEffect(() => {
-    let active = true;
-
-    if (!isSupabaseConfigured() || pathname === '/privacy') {
-      setAllowed(true);
-      setChecking(false);
+    if (!isSupabaseConfigured()) {
+      setStatus('ready');
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setAllowed(true);
-      setChecking(false);
+      setStatus('ready');
       return;
     }
 
-    async function applySession(session: Session | null) {
-      if (!active) return;
+    let active = true;
 
+    async function evaluateSession(session: Session | null) {
+      if (!active) return;
       if (!session) {
-        if (isLoginRoute) {
-          setAllowed(true);
-        } else {
-          setAllowed(false);
-          router.replace('/login');
-        }
-        setChecking(false);
+        setStatus('signed-out');
         return;
       }
 
-      // Check MFA assurance level safely (never deadlock onAuthStateChange)
-      let needsMfa = false;
+      // Check MFA assurance level safely
       try {
-        const { data: aalData } = await client!.auth.mfa.getAuthenticatorAssuranceLevel();
-        needsMfa = aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2';
+        const { data: aal } = await client!.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (!active) return;
+        if (aal?.nextLevel === 'aal2' && aal?.currentLevel !== 'aal2') {
+          setStatus('needs-mfa');
+          return;
+        }
       } catch {
-        needsMfa = false;
+        // if MFA check fails transiently, don't trap the user on a spinner
       }
 
-      if (!active) return;
-
-      if (needsMfa && !isLoginRoute) {
-        setAllowed(false);
-        router.replace('/login?mfa=1');
-        setChecking(false);
-        return;
-      }
-
-      if (isLoginRoute && !needsMfa) {
-        setAllowed(false);
-        router.replace('/');
-      } else {
-        setAllowed(true);
-      }
-      setChecking(false);
+      if (active) setStatus('ready');
     }
 
-    // Safety fallback so UI can never spin forever after an OAuth callback
-    const safetyTimer = setTimeout(() => {
+    const safety = setTimeout(() => {
       if (active) {
-        setChecking(false);
+        setStatus((prev) => (prev === 'checking' ? 'signed-out' : prev));
       }
-    }, 4500);
+    }, 3500);
 
     client.auth
       .getSession()
-      .then(({ data }) => applySession(data.session))
+      .then(({ data }) => evaluateSession(data.session))
       .catch(() => {
-        if (active) {
-          if (!isLoginRoute) router.replace('/login');
-          setChecking(false);
-        }
+        if (active) setStatus('signed-out');
       });
 
-    // Defer async work out of onAuthStateChange to avoid Supabase GoTrue lock deadlock
     const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
-      setTimeout(() => {
-        applySession(session);
-      }, 0);
+      // Defer out of GoTrue's internal lock callback
+      setTimeout(() => evaluateSession(session), 0);
     });
 
     return () => {
       active = false;
-      clearTimeout(safetyTimer);
+      clearTimeout(safety);
       sub.subscription.unsubscribe();
     };
-  }, [pathname, isLoginRoute, router]);
+  }, []);
 
-  if (checking && !isPublicRoute) {
+  // 2. Pure route guard — instant transitions once signed in!
+  useEffect(() => {
+    if (status === 'checking' || pathname === '/privacy') return;
+
+    if (status === 'signed-out' && !isLoginRoute) {
+      router.replace('/login');
+    } else if (status === 'needs-mfa' && !isLoginRoute) {
+      router.replace('/login?mfa=1');
+    } else if (status === 'ready' && isLoginRoute) {
+      router.replace('/');
+    }
+  }, [status, pathname, isLoginRoute, router]);
+
+  if (pathname === '/privacy') {
+    return (
+      <div className="appShell">
+        <main className="appMain">{children}</main>
+      </div>
+    );
+  }
+
+  if (status === 'checking' && !isPublicRoute) {
     return (
       <div
         style={{
@@ -125,11 +123,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const showApp = status === 'ready' && !isLoginRoute;
+  const showLogin = isLoginRoute;
+
   return (
     <div className="appShell">
-      {!isPublicRoute && <TopBar />}
-      <main className="appMain">{allowed || isPublicRoute ? children : null}</main>
-      {!isPublicRoute && <TabBar />}
+      {showApp && <TopBar />}
+      <main className="appMain">{showApp || showLogin ? children : null}</main>
+      {showApp && <TabBar />}
     </div>
   );
 }
