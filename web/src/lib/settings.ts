@@ -1,3 +1,4 @@
+import { getSupabaseClient } from './supabase';
 import {
   DEFAULT_GEMINI_MODEL,
   DEFAULT_GROQ_MODEL,
@@ -32,4 +33,71 @@ export function loadSettings(): PinchlySettings {
 export function saveSettings(settings: PinchlySettings): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+/**
+ * Fetches the authenticated user's settings from Supabase (`public.user_settings`)
+ * and mirrors them into localStorage so Desktop, Laptop, and iPhone stay in sync.
+ */
+export async function syncSettingsFromCloud(): Promise<PinchlySettings> {
+  const local = loadSettings();
+  const client = getSupabaseClient();
+  if (!client) return local;
+
+  try {
+    const { data: userData } = await client.auth.getUser();
+    const userId = userData.user?.id;
+    if (!userId) return local;
+
+    const { data, error } = await client
+      .from('user_settings')
+      .select('settings')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error || !data?.settings) return local;
+    const merged: PinchlySettings = {
+      ...DEFAULT_SETTINGS,
+      ...local,
+      ...(data.settings as Partial<PinchlySettings>),
+    };
+    saveSettings(merged);
+    return merged;
+  } catch {
+    return local;
+  }
+}
+
+/**
+ * Saves settings to localStorage immediately and upserts to Supabase (`public.user_settings`).
+ * Returns whether cloud sync succeeded.
+ */
+export async function saveSettingsWithCloud(settings: PinchlySettings): Promise<{
+  synced: boolean;
+  error?: string;
+}> {
+  saveSettings(settings);
+  const client = getSupabaseClient();
+  if (!client) return { synced: false };
+
+  try {
+    const { data: userData } = await client.auth.getUser();
+    const userId = userData.user?.id;
+    if (!userId) return { synced: false };
+
+    const { error } = await client
+      .from('user_settings')
+      .upsert(
+        { user_id: userId, settings },
+        { onConflict: 'user_id' }
+      );
+
+    if (error) return { synced: false, error: error.message };
+    return { synced: true };
+  } catch (err) {
+    return {
+      synced: false,
+      error: err instanceof Error ? err.message : 'Cloud sync failed.',
+    };
+  }
 }

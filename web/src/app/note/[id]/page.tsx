@@ -22,7 +22,7 @@ import {
   slugifyFilename,
 } from '@/lib/exporters';
 import { deleteNote, getNoteById, upsertNote } from '@/lib/repository';
-import { loadSettings } from '@/lib/settings';
+import { syncSettingsFromCloud } from '@/lib/settings';
 import type { NoteRecord, NoteSchema } from '@/lib/types';
 import styles from './detail.module.css';
 
@@ -77,7 +77,7 @@ export default function NoteDetailPage() {
 
   async function handleNotionExport() {
     if (!note) return;
-    const settings = loadSettings();
+    const settings = await syncSettingsFromCloud();
     if (!settings.notionToken || !settings.notionDatabaseId) {
       flash('Add your Notion token & Database ID in Settings first.');
       return;

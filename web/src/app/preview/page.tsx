@@ -7,7 +7,7 @@ import { AlertTriangle, ArrowLeft, Check, Loader2, Sparkles } from 'lucide-react
 import { authedFetch } from '@/lib/auth-fetch';
 import { schemaToMarkdown } from '@/lib/exporters';
 import { findNoteByNormalizedUrl, upsertNote } from '@/lib/repository';
-import { loadSettings, saveSettings } from '@/lib/settings';
+import { loadSettings, saveSettingsWithCloud, syncSettingsFromCloud } from '@/lib/settings';
 import {
   NOTE_CATEGORIES,
   type ExtractedContent,
@@ -53,16 +53,18 @@ function PreviewInner() {
       })
       .catch(() => {});
 
-    const settings = loadSettings();
-    authedFetch('/api/extract', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        url: initialUrl,
-        sharedDescription: initialCaption,
-        metaAccessToken: settings.metaAccessToken || undefined,
-      }),
-    })
+    syncSettingsFromCloud()
+      .then((settings) =>
+        authedFetch('/api/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: initialUrl,
+            sharedDescription: initialCaption,
+            metaAccessToken: settings.metaAccessToken || undefined,
+          }),
+        })
+      )
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Extraction failed.');
@@ -111,7 +113,7 @@ function PreviewInner() {
       if (data.resolvedModel && (used === 'gemini' || used === 'groq')) {
         const key = used === 'gemini' ? 'geminiModelId' : 'groqModelId';
         if (settings[key] !== data.resolvedModel) {
-          saveSettings({ ...settings, [key]: String(data.resolvedModel) });
+          saveSettingsWithCloud({ ...settings, [key]: String(data.resolvedModel) });
         }
       }
       if (data.fallbackReason) setFallbackNote(String(data.fallbackReason));

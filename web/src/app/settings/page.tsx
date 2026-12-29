@@ -16,7 +16,12 @@ import {
 import { SecurityCard } from '@/components/SecurityCard';
 import { useTheme } from '@/components/ThemeProvider';
 import { authedFetch } from '@/lib/auth-fetch';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '@/lib/settings';
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  saveSettingsWithCloud,
+  syncSettingsFromCloud,
+} from '@/lib/settings';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import type { AiProviderMode, PinchlySettings } from '@/lib/types';
 import styles from './settings.module.css';
@@ -30,6 +35,7 @@ export default function SettingsPage() {
   const [showNotion, setShowNotion] = useState(false);
   const [showMeta, setShowMeta] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveNotice, setSaveNotice] = useState('');
   const [origin, setOrigin] = useState('https://pinchly.vercel.app');
 
   const [geminiModels, setGeminiModels] = useState<string[]>([]);
@@ -42,6 +48,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setSettings(loadSettings());
+    syncSettingsFromCloud().then(setSettings);
     if (typeof window !== 'undefined') setOrigin(window.location.origin);
   }, []);
 
@@ -50,11 +57,18 @@ export default function SettingsPage() {
     setSaved(false);
   }
 
-  function handleSave(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    saveSettings(settings);
+    const res = await saveSettingsWithCloud(settings);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaveNotice(
+      res.synced
+        ? 'Synced across all devices!'
+        : res.error
+        ? `Saved locally (run schema_v3_user_settings.sql for cloud sync)`
+        : 'Saved locally.'
+    );
+    setTimeout(() => setSaved(false), 3200);
   }
 
   async function testAndFetchModels(provider: 'gemini' | 'groq') {
@@ -90,7 +104,7 @@ export default function SettingsPage() {
       if (nextModel) {
         const nextSettings = { ...settings, [modelField]: nextModel };
         setSettings(nextSettings);
-        saveSettings(nextSettings);
+        await saveSettingsWithCloud(nextSettings);
       }
       setStatus({
         ok: true,
@@ -410,7 +424,7 @@ export default function SettingsPage() {
         {saved ? (
           <>
             <Check size={17} />
-            <span>Settings Saved</span>
+            <span>{saveNotice || 'Settings Saved'}</span>
           </>
         ) : (
           <span>Save Settings</span>
