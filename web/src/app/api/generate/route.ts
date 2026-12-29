@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuthenticatedUser } from '@/lib/auth-server';
 import { discoverModels } from '@/lib/model-discovery';
+import { isBlockedHost } from '@/lib/url-utils';
 import {
   NOTE_CATEGORIES,
   SMART_AUTO_LENGTH_THRESHOLD,
@@ -51,7 +52,7 @@ function buildPrompt(content: ExtractedContent, categoryOverride?: string, userN
     .slice(0, 32_000);
 
   return {
-    system: `You are Pinchly, an expert knowledge structuring assistant. Convert raw web/video/social content into a crisp, accurate, strictly grounded JSON note in ${language}. Do not invent facts or URLs not present in the source.
+    system: `You are Pinchly, an expert knowledge structuring assistant. Convert raw web/video/social content into a crisp, accurate, strictly grounded JSON note in ${language}. Do not invent facts not present in the source.
 Return ONLY valid JSON matching this exact structure:
 {
   "title": "concise clear title",
@@ -63,11 +64,61 @@ Return ONLY valid JSON matching this exact structure:
   ],
   "tags": ["short-tag-1", "short-tag-2"],
   "actionableNextStep": "one short practical next step",
-  "actionableUrl": "exact URL copied ONLY from 'Links Found in Source' (or the source URL) that matches the next step, or omit if none"
+  "actionableUrl": "exact URL from 'Links Found in Source' matching the next step. If no source link exists but the content names a specific well-known tool, repo, or official site, provide its official HTTPS URL (our server will live-verify it before showing it). Otherwise omit."
 }
 ${categoryOverride ? `Use category "${categoryOverride}".` : 'Pick the best matching category.'}`,
     user: sourceBlob,
   };
+}
+
+/**
+ * Live-verifies an AI-suggested URL before returning it to the client.
+ * Blocks private/loopback hosts (SSRF protection) and drops 404/unreachable URLs.
+ */
+async function verifyActionableUrl(
+  candidate: string | undefined,
+  knownUrls: Set<string>
+): Promise<string | undefined> {
+  if (!candidate) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate.trim());
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
+  if (isBlockedHost(parsed.hostname)) return undefined;
+
+  const normalized = parsed.toString();
+  // Source-extracted links are already grounded; no extra probe needed
+  if (knownUrls.has(normalized) || knownUrls.has(candidate.trim())) {
+    return normalized;
+  }
+
+  // AI-suggested URL (not in source links): live-verify with a fast timeout
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    let res = await fetch(normalized, {
+      method: 'HEAD',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: { 'User-Agent': 'PinchlyLinkCheck/1.0' },
+    });
+    if (res.status === 405 || res.status === 403) {
+      res = await fetch(normalized, {
+        method: 'GET',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: { 'User-Agent': 'PinchlyLinkCheck/1.0' },
+      });
+    }
+    return res.ok ? res.url || normalized : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function parseJsonObject(raw: string): NoteSchema {
@@ -278,8 +329,15 @@ export async function POST(req: Request) {
         ? callGroq(body.groqApiKey!.trim(), body.groqModelId || '', prompt)
         : callGemini(body.geminiApiKey!.trim(), body.geminiModelId || '', prompt);
 
+    const knownUrls = new Set<string>([
+      content.sourceUrl,
+      content.canonicalUrl,
+      ...(content.links || []).map((l) => l.url),
+    ]);
+
     try {
       const { schema, modelUsed } = await runProvider(primary);
+      schema.actionableUrl = await verifyActionableUrl(schema.actionableUrl, knownUrls);
       return NextResponse.json({
         schema,
         usedProvider: primary,
@@ -294,6 +352,7 @@ export async function POST(req: Request) {
       if (canFallback) {
         try {
           const { schema, modelUsed } = await runProvider(secondary);
+          schema.actionableUrl = await verifyActionableUrl(schema.actionableUrl, knownUrls);
           return NextResponse.json({
             schema,
             usedProvider: secondary,
