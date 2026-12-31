@@ -116,15 +116,20 @@ def discover_gemini_models(api_key: str) -> list[str]:
         if not mid.startswith("gemini-") or any(x in low for x in skip_tokens):
             continue
 
-        score = 50
+        # Purely dynamic scoring — zero hardcoded model names:
+        # 1. Newer numeric versions rank higher automatically
+        ver_match = re.search(r"gemini-(\d+(?:\.\d+)?)", low)
+        version = float(ver_match.group(1)) if ver_match else 0.0
+
+        score = version * 10.0
         if "flash" in low:
             score += 40
         elif "pro" in low:
             score += 20
+        if low.endswith("-latest"):
+            score += 15
 
-        # Prefer proven free-tier stable flash models over preview/experimental/omni
-        if low in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"):
-            score += 60
+        # Penalize specialized/preview models that often have tight or zero free-tier quota
         if "omni" in low:
             score -= 80
         if "preview" in low or "-exp" in low:

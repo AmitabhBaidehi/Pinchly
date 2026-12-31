@@ -10,17 +10,15 @@ interface GroqModelItem {
 
 function scoreGeminiModel(id: string): number {
   const lower = id.toLowerCase();
-  let score = 50;
+  // Purely dynamic scoring — zero hardcoded model names
+  const verMatch = lower.match(/gemini-(\d+(?:\.\d+)?)/);
+  const version = verMatch ? parseFloat(verMatch[1]) : 0;
+
+  let score = version * 10;
   if (lower.includes('flash')) score += 40;
   else if (lower.includes('pro')) score += 20;
+  if (lower.endsWith('-latest')) score += 15;
 
-  if (
-    lower === 'gemini-2.5-flash' ||
-    lower === 'gemini-2.0-flash' ||
-    lower === 'gemini-flash-latest'
-  ) {
-    score += 60;
-  }
   if (lower.includes('omni')) score -= 80;
   if (lower.includes('preview') || lower.includes('-exp')) score -= 30;
   if (lower.includes('lite')) score -= 5;
