@@ -4,6 +4,8 @@
 }
 
 .card {
+  width: 100%;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -18,12 +20,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rowBetween > div {
+  min-width: 0;
+  flex: 1;
 }
 
 .title {
   font-size: 0.95rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .sub {
