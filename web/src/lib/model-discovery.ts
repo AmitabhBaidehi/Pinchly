@@ -10,18 +10,22 @@ interface GroqModelItem {
 
 function scoreGeminiModel(id: string): number {
   const lower = id.toLowerCase();
+  let score = 50;
+  if (lower.includes('flash')) score += 40;
+  else if (lower.includes('pro')) score += 20;
+
   if (
-    lower.includes('flash') &&
-    !lower.includes('lite') &&
-    !lower.includes('thinking') &&
-    !lower.includes('tts') &&
-    !lower.includes('image')
+    lower === 'gemini-2.5-flash' ||
+    lower === 'gemini-2.0-flash' ||
+    lower === 'gemini-flash-latest'
   ) {
-    return 100;
+    score += 60;
   }
-  if (lower.includes('flash')) return 80;
-  if (lower.includes('pro')) return 60;
-  return 10;
+  if (lower.includes('omni')) score -= 80;
+  if (lower.includes('preview') || lower.includes('-exp')) score -= 30;
+  if (lower.includes('lite')) score -= 5;
+  if (lower.includes('thinking')) score -= 20;
+  return score;
 }
 
 function scoreGroqModel(id: string): number {

@@ -86,7 +86,7 @@ def is_social_host(url: str) -> bool:
         return False
 
 
-def discover_gemini_model(api_key: str) -> str:
+def discover_gemini_models(api_key: str) -> list[str]:
     resp = requests.get(
         f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}",
         timeout=15,
@@ -94,29 +94,51 @@ def discover_gemini_model(api_key: str) -> str:
     resp.raise_for_status()
     models = resp.json().get("models", [])
     candidates: list[tuple[int, str]] = []
+    skip_tokens = (
+        "embedding",
+        "imagen",
+        "veo",
+        "aqa",
+        "tts",
+        "image",
+        "robotics",
+        "computer-use",
+        "gemma",
+        "native-audio",
+        "live",
+    )
     for m in models:
         methods = m.get("supportedGenerationMethods", [])
         if "generateContent" not in methods:
             continue
         mid = m.get("name", "").replace("models/", "")
         low = mid.lower()
-        if not mid.startswith("gemini-") or any(
-            x in low for x in ("embedding", "imagen", "veo", "aqa", "tts", "image")
-        ):
+        if not mid.startswith("gemini-") or any(x in low for x in skip_tokens):
             continue
-        if "flash" in low and "lite" not in low and "thinking" not in low:
-            score = 100
-        elif "flash" in low:
-            score = 80
+
+        score = 50
+        if "flash" in low:
+            score += 40
         elif "pro" in low:
-            score = 60
-        else:
-            score = 10
+            score += 20
+
+        # Prefer proven free-tier stable flash models over preview/experimental/omni
+        if low in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"):
+            score += 60
+        if "omni" in low:
+            score -= 80
+        if "preview" in low or "-exp" in low:
+            score -= 30
+        if "lite" in low:
+            score -= 5
+        if "thinking" in low:
+            score -= 20
+
         candidates.append((score, mid))
     if not candidates:
         raise RuntimeError("No usable Gemini models discovered for this API key.")
     candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    return candidates[0][1]
+    return [mid for _, mid in candidates]
 
 
 def download_reel(url: str, out_dir: Path) -> Path:
@@ -294,7 +316,12 @@ Return ONLY valid JSON:
         },
         timeout=180,
     )
-    resp.raise_for_status()
+    if not resp.ok:
+        err = RuntimeError(
+            f"Gemini {model} failed ({resp.status_code}): {resp.text[:220]}"
+        )
+        setattr(err, "status_code", resp.status_code)
+        raise err
     raw = (
         resp.json()
         .get("candidates", [{}])[0]
@@ -527,23 +554,47 @@ def main() -> int:
     gemini_key = env_required("GEMINI_API_KEY")
 
     file_name = ""
+    download_failed = False
     try:
-        model = discover_gemini_model(gemini_key)
-        print(f"Using Gemini model: {model}")
+        models = discover_gemini_models(gemini_key)
+        print(f"Candidate Gemini models: {models[:6]}", flush=True)
 
         with tempfile.TemporaryDirectory() as tmp:
-            print(f"Downloading reel: {url}")
-            video_path = download_reel(url, Path(tmp))
-            print(f"Downloaded {video_path.stat().st_size // 1024} KB")
+            print(f"Downloading reel: {url}", flush=True)
+            try:
+                video_path = download_reel(url, Path(tmp))
+            except Exception:
+                download_failed = True
+                raise
+            print(f"Downloaded {video_path.stat().st_size // 1024} KB", flush=True)
 
-            print("Uploading to Gemini Files API...")
+            print("Uploading to Gemini Files API...", flush=True)
             file_name, file_uri = upload_to_gemini_files(video_path, gemini_key)
 
-            print("Analyzing video + audio...")
-            schema = analyze_video_with_gemini(file_uri, gemini_key, model, url, language)
+            schema: dict[str, Any] | None = None
+            used_model = models[0]
+            last_err: Exception | None = None
+            for candidate in models[:5]:
+                print(f"Analyzing video + audio with {candidate}...", flush=True)
+                try:
+                    schema = analyze_video_with_gemini(
+                        file_uri, gemini_key, candidate, url, language
+                    )
+                    used_model = candidate
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    code = getattr(exc, "status_code", None)
+                    print(f"Model {candidate} failed: {exc}", flush=True)
+                    if code in (400, 404, 429, 500, 503):
+                        continue
+                    raise
 
-            print("Searching & verifying resource links...")
-            schema = enrich_schema_links(schema, gemini_key, model)
+            if schema is None:
+                raise RuntimeError(f"All Gemini models failed. Last error: {last_err}")
+
+            print(f"Searching & verifying resource links using {used_model}...", flush=True)
+            schema = enrich_schema_links(schema, gemini_key, used_model)
 
         md = schema_to_markdown(schema, url)
         update_supabase_note(
@@ -559,17 +610,18 @@ def main() -> int:
                 "ai_provider": "gemini-video-worker",
             },
         )
-        print(f"Updated note {note_id} successfully!")
+        print(f"Updated note {note_id} successfully with {used_model}!", flush=True)
         return 0
     except Exception as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        try:
-            update_supabase_note(
-                note_id,
-                {"extraction_status": "loginRequired"},
-            )
-        except Exception:
-            pass
+        print(f"ERROR: {exc}", file=sys.stderr, flush=True)
+        if download_failed:
+            try:
+                update_supabase_note(
+                    note_id,
+                    {"extraction_status": "loginRequired"},
+                )
+            except Exception:
+                pass
         return 1
     finally:
         if file_name:
