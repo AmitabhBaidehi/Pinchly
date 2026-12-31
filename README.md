@@ -12,9 +12,9 @@ Useful recipes, travel guides, tutorials, and tool lists get buried in browser t
 Pinchly turns that clutter into a clean, searchable library in 3 steps:
 1. **Capture** — Paste any URL (with smart clipboard paste) or share straight from **Android Share Sheet** / **iPhone iOS 26 Share Sheet Shortcut**.
 2. **Extract & Enrich** — Pulls article text, metadata, YouTube transcripts, real source hyperlinks, and (on Android) **zero-click on-device ML Kit thumbnail OCR**. Supports **Official Meta oEmbed** for Instagram & Facebook.
-3. **Structure, Sync & Export** — Routes content through **Groq** (`<= 10,000` chars) or **Gemini** (`> 10,000` chars) with **zero-hardcode self-healing model selection** (auto-discovers latest available models and recovers on `404` deprecations). Next-step links are **live-verified server-side**, notes and settings sync across devices via **Supabase RLS**, and you can export cleanly to:
-   - **Notion** (native rich-text blocks, cover image, emoji icon, auto-properties, and category-specific 2-column templates — zero raw Markdown characters).
-   - **Google NotebookLM** (single or bulk clean `.md` downloads).
+3. **Structure, Sync & Export** — Routes content through **Groq** (`<= 10,000` chars) or **Gemini** (`> 10,000` chars) with **zero-hardcode self-healing model selection** (auto-discovers latest available models and recovers on `404` deprecations). Preserves **exact verbatim prompts, commands, code snippets, and relevant video/on-screen details**, automatically **searches and live-verifies official GitHub repo / tool / API links**, syncs across devices via **Supabase RLS**, and exports cleanly to:
+   - **Notion** (native rich-text blocks, **code blocks for prompts**, clickable **Tools, Repos & Links**, cover image, emoji icon, auto-properties, and category-specific 2-column templates — zero raw Markdown characters).
+   - **Google NotebookLM** (single or bulk clean `.md` downloads, including prompts and resource links).
    - **Microsoft OneNote / Google Docs** (rich HTML + plain-text clipboard copy with iOS/desktop fallbacks).
 
 ---
@@ -41,6 +41,9 @@ Because everything runs on **free tiers** (Supabase, Vercel, Cloudflare Turnstil
   - Strict **Row Level Security (`auth.uid() = user_id`)** on `notes`, `source_contents`, and `user_settings` (zero `anon` access).
   - JWT-authenticated API routes (`/api/extract`, `/api/generate`, `/api/models`, `/api/export/notion`), SSRF private-IP blocking, 2 MB response caps, and HTTP security headers (`nosniff`, `DENY`, `HSTS`).
 - **Cross-Device Synced Settings** — Add your Gemini, Groq, Notion, and Meta tokens once inside **Settings → Advanced / AI Routing**; they sync privately to every device you sign into.
+- **Verbatim Prompts & Relevant Details** — Captures exact AI prompts, system prompts, CLI commands, templates, and concrete on-screen/transcript details instead of generic summaries, with **one-click Copy** in the Note Reader and native **code blocks** in Notion.
+- **Auto Link Discovery (GitHub & Web)** — Finds and live-verifies official URLs for every GitHub repo, app, tool, API, or website mentioned in a video or article — even when the original caption has no link.
+- **₹0 GitHub Actions Reel Video Worker (Optional)** — One-click **Deep Extract Video** button on Facebook & Instagram Reel notes to extract speech + on-screen text/prompts via an on-demand GitHub Action (zero hosting, zero sleep).
 
 ---
 
@@ -102,7 +105,27 @@ Sign in to your deployed Pinchly app → open **Settings → Advanced / AI Routi
 - **Meta oEmbed (optional):** Create a Meta app at [developers.facebook.com](https://developers.facebook.com/) and paste `APP_ID|CLIENT_TOKEN`.
 - Tap **Save Settings** — everything syncs privately across your devices via `user_settings` RLS.
 
-### 7. Install on iPhone + Add Share Sheet (No Mac / No App Store Fee)
+### 7. Optional: ₹0 GitHub Actions Reel Video Worker (Deep Extract)
+
+Meta oEmbed only returns a Reel's title, caption, and thumbnail — not its audio or on-screen text. To automatically extract spoken content, on-screen prompts, and mentioned tools from public Facebook & Instagram Reels for **\$0/month** (no server hosting, no sleep):
+
+1. **Add GitHub Repository Secrets** — Go to your GitHub repo → **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `SUPABASE_URL` — Your Supabase Project URL (`https://<YOUR_PROJECT>.supabase.co`)
+   - `SUPABASE_SERVICE_ROLE_KEY` — Your Supabase **`service_role` / secret** key *(keep strictly in GitHub Secrets — never put in frontend or `NEXT_PUBLIC_` vars!)*
+   - `GEMINI_API_KEY` — Your free Google AI Studio key
+2. **Create a Fine-Grained GitHub Token** — Go to **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
+   - **Repository access:** Select **Only select repositories** → pick your Pinchly fork/repo
+   - **Repository permissions:** Set **Actions** to **Read and write** *(leave everything else as No access)*
+3. **Add Env Vars in Vercel** — Go to **Vercel → Project → Settings → Environment Variables** and add:
+   - `GITHUB_TOKEN` — The fine-grained token you just generated
+   - `GITHUB_REPO` — `<YOUR_USERNAME>/<YOUR_REPO>`
+   - *(Optional)* `GITHUB_REF` — Defaults to `main`
+4. **Redeploy** your latest Vercel deployment so the new variables take effect.
+5. **Use it** — Open any saved Facebook or Instagram Reel note in Pinchly and tap **Deep Extract Video**. The GitHub Action runs in ~45–60 seconds and the note refreshes automatically with full video text, verbatim prompts, and verified links.
+
+> **Security Note:** GitHub Actions Secrets are encrypted and hidden even on public repositories, and the workflow uses `workflow_dispatch` only — meaning only you (or your token) can trigger it.
+
+### 8. Install on iPhone + Add Share Sheet (No Mac / No App Store Fee)
 
 1. Open your live Vercel URL in **Safari** → tap **Share → Add to Home Screen**.
 2. Open the **Shortcuts** app on iPhone → tap **`+`** and add these 3 actions:
@@ -142,6 +165,8 @@ flutter run
 
 ```text
 .
+├── .github/workflows/      # On-demand ₹0 Reel Video Extractor (reel-extractor.yml)
+├── scripts/                # Python video + audio + link-enrichment worker (reel_worker.py)
 ├── lib/                    # Flutter Android app (Clean Architecture)
 ├── test/                   # Flutter unit, widget & smoke tests
 ├── android/                # Android project & Share Sheet manifest
@@ -150,7 +175,7 @@ flutter run
     ├── supabase/           # SQL schemas (notes, strict Auth RLS, synced user_settings)
     └── src/
         ├── app/            # Routes: /, /preview, /library, /note/[id], /settings, /login, /privacy
-        ├── app/api/        # Protected APIs: /extract, /generate, /models, /export/notion
+        ├── app/api/        # Protected APIs: /extract, /generate, /models, /export/notion, /worker/reel
         ├── components/     # AuthGate, TopBar, TabBar, ThemeProvider, NoteThumb, SecurityCard, TurnstileWidget
         ├── lib/            # Types, Supabase client, repository, synced settings, exporters, Notion blocks, model discovery
         └── styles/         # Hyper Dark & Soft Light CSS custom properties (tokens.css, globals.css)
