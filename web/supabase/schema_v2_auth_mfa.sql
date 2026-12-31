@@ -11,10 +11,10 @@ create index if not exists idx_notes_user_id on public.notes (user_id);
 revoke all on table public.notes from anon;
 revoke all on table public.source_contents from anon;
 
--- Grant only to authenticated users
-grant usage on schema public to authenticated;
-grant select, insert, update, delete on table public.notes to authenticated;
-grant select, insert, update, delete on table public.source_contents to authenticated;
+-- Grant only to authenticated users and service_role (for background workers)
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on table public.notes to authenticated, service_role;
+grant select, insert, update, delete on table public.source_contents to authenticated, service_role;
 
 -- 3. Drop old open Phase-1 policies
 drop policy if exists "Allow all access to notes (personal phase 1)" on public.notes;
