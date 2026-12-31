@@ -537,19 +537,42 @@ def schema_to_markdown(schema: dict[str, Any], source_url: str) -> str:
 def update_supabase_note(note_id: str, payload: dict[str, Any]) -> None:
     sb_url = env_required("SUPABASE_URL").rstrip("/")
     sb_key = env_required("SUPABASE_SERVICE_ROLE_KEY")
-    resp = requests.patch(
-        f"{sb_url}/rest/v1/notes",
-        params={"id": f"eq.{note_id}"},
-        headers={
+
+    # Log key format only (never the secret value!) for instant diagnostics
+    if sb_key.startswith("sb_secret_"):
+        key_kind = "sb_secret"
+        headers = {
+            "apikey": sb_key,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal",
+        }
+    elif sb_key.startswith("sb_publishable_"):
+        key_kind = "sb_publishable (WRONG - use sb_secret_ or service_role!)"
+        headers = {
+            "apikey": sb_key,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal",
+        }
+    else:
+        key_kind = "jwt"
+        headers = {
             "apikey": sb_key,
             "Authorization": f"Bearer {sb_key}",
             "Content-Type": "application/json",
             "Prefer": "return=minimal",
-        },
+        }
+
+    resp = requests.patch(
+        f"{sb_url}/rest/v1/notes",
+        params={"id": f"eq.{note_id}"},
+        headers=headers,
         json=payload,
         timeout=20,
     )
-    resp.raise_for_status()
+    if not resp.ok:
+        raise RuntimeError(
+            f"Supabase PATCH failed ({resp.status_code}, key_type={key_kind}): {resp.text[:300]}"
+        )
 
 
 def main() -> int:

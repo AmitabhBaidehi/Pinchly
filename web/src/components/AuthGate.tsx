@@ -133,10 +133,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const showLogin = isLoginRoute;
 
   return (
-    <div className="appShell">
-      {showApp && <TopBar />}
-      <main className="appMain">{showApp || showLogin ? children : null}</main>
+    <>
+      <div className="appShell">
+        {showApp && <TopBar />}
+        <main className="appMain">{showApp || showLogin ? children : null}</main>
+      </div>
       {showApp && <TabBar />}
-    </div>
+    </>
   );
 }

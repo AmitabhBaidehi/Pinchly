@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   Loader2,
+  RefreshCw,
   Send,
   Sparkles,
   Star,
@@ -36,6 +37,9 @@ export default function NoteDetailPage() {
   const [toast, setToast] = useState('');
   const [exportingNotion, setExportingNotion] = useState(false);
   const [runningWorker, setRunningWorker] = useState(false);
+  const [workerProgress, setWorkerProgress] = useState(0);
+  const [workerStage, setWorkerStage] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -106,9 +110,44 @@ export default function NoteDetailPage() {
     }
   }
 
+  async function handleRefreshNote() {
+    if (!note) return;
+    setRefreshing(true);
+    try {
+      const latest = await getNoteById(note.id);
+      if (latest) {
+        setNote(latest);
+        flash(
+          latest.updated_at !== note.updated_at
+            ? 'Note refreshed with latest updates!'
+            : 'Already up to date.'
+        );
+      }
+    } catch {
+      flash('Could not refresh note.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   async function handleDeepExtract() {
     if (!note || !note.source_url) return;
     setRunningWorker(true);
+    setWorkerProgress(6);
+    setWorkerStage('Starting worker…');
+
+    const startTime = Date.now();
+    const progressTimer = setInterval(() => {
+      const elapsedSec = (Date.now() - startTime) / 1000;
+      const pct = Math.min(92, Math.round(8 + (elapsedSec / 95) * 84));
+      setWorkerProgress((prev) => (pct > prev ? pct : prev));
+      if (elapsedSec < 12) setWorkerStage('Starting worker…');
+      else if (elapsedSec < 28) setWorkerStage('Downloading reel…');
+      else if (elapsedSec < 62) setWorkerStage('Analyzing video & audio…');
+      else if (elapsedSec < 82) setWorkerStage('Searching repo & tool links…');
+      else setWorkerStage('Saving note…');
+    }, 600);
+
     try {
       const settings = await syncSettingsFromCloud();
       const res = await authedFetch('/api/worker/reel', {
@@ -123,30 +162,44 @@ export default function NoteDetailPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not start video worker.');
 
-      flash('Video worker started (~45–60s). Waiting for prompts & links…');
-      // Poll Supabase up to 20 times (every 6s = 2 min)
-      for (let i = 0; i < 20; i++) {
-        await new Promise((r) => setTimeout(r, 6000));
+      // Poll Supabase up to 30 times (every 5s = 2.5 min)
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
         const latest = await getNoteById(note.id);
         if (!latest) break;
-        if (latest.ai_provider === 'gemini-video-worker' && latest.updated_at !== note.updated_at) {
+        if (latest.updated_at !== note.updated_at && latest.ai_provider === 'gemini-video-worker') {
+          clearInterval(progressTimer);
+          setWorkerProgress(100);
+          setWorkerStage('Done!');
           setNote(latest);
           flash('Done! Extracted full video text, prompts & verified links.');
-          setRunningWorker(false);
+          setTimeout(() => {
+            setRunningWorker(false);
+            setWorkerProgress(0);
+            setWorkerStage('');
+          }, 1200);
           return;
         }
         if (latest.extraction_status === 'loginRequired' && latest.updated_at !== note.updated_at) {
+          clearInterval(progressTimer);
           setNote(latest);
-          flash('Meta blocked automatic download for this Reel (private/login-walled).');
+          flash('Meta blocked automatic download for this Reel.');
           setRunningWorker(false);
+          setWorkerProgress(0);
+          setWorkerStage('');
           return;
         }
       }
-      flash('Worker is still running — refresh in a moment.');
+      flash('Still processing — tap Refresh in a moment.');
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Deep extract failed.');
     } finally {
+      clearInterval(progressTimer);
       setRunningWorker(false);
+      setTimeout(() => {
+        setWorkerProgress(0);
+        setWorkerStage('');
+      }, 1200);
     }
   }
 
@@ -259,19 +312,45 @@ export default function NoteDetailPage() {
                 <ExternalLink size={14} />
               </a>
               {(note.source_platform === 'Facebook' || note.source_platform === 'Instagram') && (
-                <button
-                  type="button"
-                  onClick={handleDeepExtract}
-                  disabled={runningWorker}
-                  className={styles.deepExtractBtn}
-                >
-                  {runningWorker ? (
-                    <Loader2 size={14} className={styles.spinner} />
-                  ) : (
-                    <Sparkles size={14} />
-                  )}
-                  <span>{runningWorker ? 'Extracting video…' : 'Deep Extract Video'}</span>
-                </button>
+                <div className={styles.workerControls}>
+                  <button
+                    type="button"
+                    onClick={handleDeepExtract}
+                    disabled={runningWorker}
+                    className={styles.deepExtractBtn}
+                  >
+                    {runningWorker && (
+                      <span
+                        className={styles.deepExtractFill}
+                        style={{ width: `${workerProgress}%` }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className={styles.deepExtractContent}>
+                      {runningWorker ? (
+                        <Loader2 size={14} className={styles.spinner} />
+                      ) : (
+                        <Sparkles size={14} />
+                      )}
+                      <span>
+                        {runningWorker
+                          ? `${workerStage || 'Extracting…'} ${workerProgress}%`
+                          : 'Deep Extract Video'}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRefreshNote}
+                    disabled={refreshing}
+                    className={styles.refreshNoteBtn}
+                    title="Refresh note"
+                    aria-label="Refresh note"
+                  >
+                    <RefreshCw size={14} className={refreshing ? styles.spinner : ''} />
+                    <span>Refresh</span>
+                  </button>
+                </div>
               )}
             </div>
           )}
