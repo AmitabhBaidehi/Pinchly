@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
 import { ShieldCheck } from 'lucide-react';
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
+import { getSupabaseClient, isGoogleOAuthSession, isSupabaseConfigured } from '@/lib/supabase';
 import { TabBar } from './TabBar';
 import { TopBar } from './TopBar';
 
@@ -42,7 +42,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // Check MFA assurance level safely
+      // Skip app-level authenticator 2FA when the current session signed in via Google OAuth
+      if (isGoogleOAuthSession(session)) {
+        if (active) setStatus('ready');
+        return;
+      }
+
+      // Check MFA assurance level safely for email/password sessions
       try {
         const { data: aal } = await client!.auth.mfa.getAuthenticatorAssuranceLevel();
         if (!active) return;

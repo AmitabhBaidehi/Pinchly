@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { TurnstileWidget } from '@/components/TurnstileWidget';
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
+import { getSupabaseClient, isGoogleOAuthSession, isSupabaseConfigured } from '@/lib/supabase';
 import styles from './login.module.css';
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
@@ -88,6 +88,10 @@ function LoginInner() {
 
     client.auth.getSession().then(async ({ data }) => {
       if (!data.session) return;
+      if (isGoogleOAuthSession(data.session)) {
+        router.replace('/');
+        return;
+      }
       const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
       if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
         const { data: factors } = await client.auth.mfa.listFactors();
