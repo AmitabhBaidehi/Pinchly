@@ -301,6 +301,52 @@ function PreviewInner() {
               </div>
             ))}
 
+            {schema.prompts && schema.prompts.length > 0 && (
+              <div className={styles.draftSection}>
+                <h3>Prompts &amp; Templates ({schema.prompts.length})</h3>
+                {schema.prompts.map((p, i) => (
+                  <div key={i} style={{ marginBottom: 10 }}>
+                    <strong style={{ fontSize: '0.84rem' }}>{p.title || `Prompt ${i + 1}`}</strong>
+                    <pre
+                      style={{
+                        margin: '4px 0 0',
+                        padding: 10,
+                        borderRadius: 8,
+                        background: 'var(--surface-variant)',
+                        border: '1px solid var(--hairline)',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                        fontSize: '0.78rem',
+                      }}
+                    >
+                      {p.content}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {schema.resources && schema.resources.length > 0 && (
+              <div className={styles.draftSection}>
+                <h3>Tools, Repos &amp; Links ({schema.resources.length})</h3>
+                <ul>
+                  {schema.resources.map((r, i) => (
+                    <li key={i}>
+                      {r.url && /^https?:\/\//i.test(r.url) ? (
+                        <a href={r.url} target="_blank" rel="noopener noreferrer" className={styles.inlineLink}>
+                          {r.name}
+                        </a>
+                      ) : (
+                        <strong>{r.name}</strong>
+                      )}
+                      {r.type ? ` (${r.type})` : ''}
+                      {r.note ? ` — ${r.note}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={handleSave}

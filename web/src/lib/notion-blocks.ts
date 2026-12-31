@@ -123,6 +123,71 @@ function divider(): NotionBlock {
   return { object: 'block', type: 'divider', divider: {} };
 }
 
+function codeBlock(content: string, language = 'plain text'): NotionBlock {
+  const chunks: NotionRichText[] = [];
+  const text = content.trim();
+  for (let i = 0; i < text.length; i += MAX_TEXT) {
+    chunks.push({ type: 'text', text: { content: text.slice(i, i + MAX_TEXT) } });
+  }
+  return {
+    object: 'block',
+    type: 'code',
+    code: {
+      language,
+      rich_text: chunks.length ? chunks : [{ type: 'text', text: { content: '' } }],
+    },
+  };
+}
+
+function buildPromptsAndResourcesBlocks(schema: NoteSchema): NotionBlock[] {
+  const extra: NotionBlock[] = [];
+
+  if (schema.prompts && schema.prompts.length > 0) {
+    extra.push(divider());
+    extra.push(heading(2, 'Prompts & Templates'));
+    for (const p of schema.prompts) {
+      if (!p.content?.trim()) continue;
+      if (p.title?.trim()) extra.push(heading(3, p.title.trim()));
+      extra.push(codeBlock(p.content, 'plain text'));
+    }
+  }
+
+  if (schema.resources && schema.resources.length > 0) {
+    extra.push(divider());
+    extra.push(heading(2, 'Tools, Repos & Links'));
+    for (const r of schema.resources) {
+      if (!r.name?.trim()) continue;
+      const parts: NotionRichText[] = [];
+      if (isHttpUrl(r.url)) {
+        parts.push({
+          type: 'text',
+          text: { content: r.name.slice(0, MAX_TEXT), link: { url: r.url.trim() } },
+          annotations: { bold: true },
+        });
+      } else {
+        parts.push({
+          type: 'text',
+          text: { content: r.name.slice(0, MAX_TEXT) },
+          annotations: { bold: true },
+        });
+      }
+      if (r.type?.trim()) {
+        parts.push({ type: 'text', text: { content: ` (${r.type.trim()})` } });
+      }
+      if (r.note?.trim()) {
+        parts.push({ type: 'text', text: { content: ` — ${r.note.trim().slice(0, MAX_TEXT)}` } });
+      }
+      extra.push({
+        object: 'block',
+        type: 'bulleted_list_item',
+        bulleted_list_item: { rich_text: parts },
+      });
+    }
+  }
+
+  return extra;
+}
+
 function twoColumns(leftBlocks: NotionBlock[], rightBlocks: NotionBlock[]): NotionBlock {
   return {
     object: 'block',
@@ -264,7 +329,7 @@ export function buildNotionBlocks(note: NoteRecord): NotionBlock[] {
         )
       );
     }
-    return blocks;
+    return [...blocks, ...buildPromptsAndResourcesBlocks(schema)].slice(0, 95);
   }
 
   // 2. TECH & TOOLS / DIRECTORY — Blue accent, 2-column (Features | Specs), Quick Start callout
@@ -308,7 +373,7 @@ export function buildNotionBlocks(note: NoteRecord): NotionBlock[] {
         'blue_background'
       )
     );
-    return blocks;
+    return [...blocks, ...buildPromptsAndResourcesBlocks(schema)].slice(0, 95);
   }
 
   // 3. TRAVEL / TRIP — Green accent, Highlights list, Budget / Best Time / Tips callout
@@ -349,7 +414,7 @@ export function buildNotionBlocks(note: NoteRecord): NotionBlock[] {
         )
       );
     }
-    return blocks;
+    return [...blocks, ...buildPromptsAndResourcesBlocks(schema)].slice(0, 95);
   }
 
   // 4. PRODUCTIVITY — Purple accent, Key Takeaways bullets, Actionable Checklist (to_do)
@@ -372,7 +437,7 @@ export function buildNotionBlocks(note: NoteRecord): NotionBlock[] {
       blocks.push(heading(2, 'Actionable Checklist'));
       checklistItems.slice(0, 25).forEach((item) => blocks.push(todo(item)));
     }
-    return blocks;
+    return [...blocks, ...buildPromptsAndResourcesBlocks(schema)].slice(0, 95);
   }
 
   // 5. DEFAULT CLEAN TEMPLATE
@@ -399,5 +464,5 @@ export function buildNotionBlocks(note: NoteRecord): NotionBlock[] {
       )
     );
   }
-  return blocks;
+  return [...blocks, ...buildPromptsAndResourcesBlocks(schema)].slice(0, 95);
 }

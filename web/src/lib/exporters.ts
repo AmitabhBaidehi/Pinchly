@@ -27,9 +27,31 @@ export function schemaToMarkdown(schema: NoteSchema, sourceUrl?: string): string
     lines.push('');
   }
 
+  if (schema.prompts && schema.prompts.length > 0) {
+    lines.push('## Prompts & Templates');
+    for (const p of schema.prompts) {
+      lines.push(`### ${p.title}`);
+      lines.push('```');
+      lines.push(p.content.trim());
+      lines.push('```');
+      lines.push('');
+    }
+  }
+
+  if (schema.resources && schema.resources.length > 0) {
+    lines.push('## Tools, Repos & Links');
+    for (const r of schema.resources) {
+      const label = r.url ? `[${r.name}](${r.url})` : r.name;
+      const meta = r.note ? ` — ${r.note}` : r.type ? ` (${r.type})` : '';
+      lines.push(`- ${label}${meta}`);
+    }
+    lines.push('');
+  }
+
   if (schema.actionableNextStep) {
     lines.push('## Next Step');
     lines.push(schema.actionableNextStep);
+    if (schema.actionableUrl) lines.push(schema.actionableUrl);
     lines.push('');
   }
 

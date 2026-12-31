@@ -304,6 +304,9 @@ async function extractInstagram(
     );
   }
 
+  const combinedText = [bodyText, description].filter(Boolean).join('\n');
+  const links = combinedText ? extractUrlsFromText(combinedText) : [];
+
   return {
     sourceUrl: url,
     canonicalUrl,
@@ -313,6 +316,7 @@ async function extractInstagram(
     description,
     bodyText,
     thumbnailUrl,
+    links,
     status: hasContent ? 'partial' : 'loginRequired',
     warnings,
   };
@@ -365,6 +369,7 @@ export async function POST(req: Request) {
         try {
           const oembed = await fetchMetaOembed('Facebook', canonicalUrl, token);
           if (oembed) {
+            const fbDesc = oembed.description || body.sharedDescription?.trim();
             return NextResponse.json({
               sourceUrl: rawUrl,
               canonicalUrl,
@@ -374,6 +379,7 @@ export async function POST(req: Request) {
               description: oembed.description?.slice(0, 320) || body.sharedDescription?.trim(),
               bodyText: oembed.description,
               thumbnailUrl: oembed.thumbnailUrl,
+              links: fbDesc ? extractUrlsFromText(fbDesc) : [],
               status: oembed.description ? 'partial' : 'metadataOnly',
               warnings: [],
             } satisfies ExtractedContent);

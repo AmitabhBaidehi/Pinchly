@@ -9,7 +9,9 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Loader2,
   Send,
+  Sparkles,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -33,6 +35,7 @@ export default function NoteDetailPage() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
   const [exportingNotion, setExportingNotion] = useState(false);
+  const [runningWorker, setRunningWorker] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -100,6 +103,50 @@ export default function NoteDetailPage() {
       flash(err instanceof Error ? err.message : 'Notion export failed.');
     } finally {
       setExportingNotion(false);
+    }
+  }
+
+  async function handleDeepExtract() {
+    if (!note || !note.source_url) return;
+    setRunningWorker(true);
+    try {
+      const settings = await syncSettingsFromCloud();
+      const res = await authedFetch('/api/worker/reel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          noteId: note.id,
+          url: note.source_url,
+          language: settings.language || 'English',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not start video worker.');
+
+      flash('Video worker started (~45–60s). Waiting for prompts & links…');
+      // Poll Supabase up to 20 times (every 6s = 2 min)
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 6000));
+        const latest = await getNoteById(note.id);
+        if (!latest) break;
+        if (latest.ai_provider === 'gemini-video-worker' && latest.updated_at !== note.updated_at) {
+          setNote(latest);
+          flash('Done! Extracted full video text, prompts & verified links.');
+          setRunningWorker(false);
+          return;
+        }
+        if (latest.extraction_status === 'loginRequired' && latest.updated_at !== note.updated_at) {
+          setNote(latest);
+          flash('Meta blocked automatic download for this Reel (private/login-walled).');
+          setRunningWorker(false);
+          return;
+        }
+      }
+      flash('Worker is still running — refresh in a moment.');
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Deep extract failed.');
+    } finally {
+      setRunningWorker(false);
     }
   }
 
@@ -201,15 +248,32 @@ export default function NoteDetailPage() {
           {note.summary && <p className={styles.summary}>{note.summary}</p>}
 
           {note.source_url && (
-            <a
-              href={note.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.sourceLink}
-            >
-              <span>Open original source</span>
-              <ExternalLink size={14} />
-            </a>
+            <div className={styles.sourceActionRow}>
+              <a
+                href={note.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.sourceLink}
+              >
+                <span>Open original source</span>
+                <ExternalLink size={14} />
+              </a>
+              {(note.source_platform === 'Facebook' || note.source_platform === 'Instagram') && (
+                <button
+                  type="button"
+                  onClick={handleDeepExtract}
+                  disabled={runningWorker}
+                  className={styles.deepExtractBtn}
+                >
+                  {runningWorker ? (
+                    <Loader2 size={14} className={styles.spinner} />
+                  ) : (
+                    <Sparkles size={14} />
+                  )}
+                  <span>{runningWorker ? 'Extracting video…' : 'Deep Extract Video'}</span>
+                </button>
+              )}
+            </div>
           )}
 
           {schema ? (
@@ -235,6 +299,72 @@ export default function NoteDetailPage() {
                   </ul>
                 </section>
               ))}
+
+              {schema.prompts && schema.prompts.length > 0 && (
+                <section className={styles.section}>
+                  <h2>Prompts &amp; Templates</h2>
+                  <div className={styles.promptList}>
+                    {schema.prompts.map((p, i) => (
+                      <div key={i} className={styles.promptBox}>
+                        <div className={styles.promptHead}>
+                          <span>{p.title || `Prompt ${i + 1}`}</span>
+                          <button
+                            type="button"
+                            className={styles.copyPromptBtn}
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(p.content);
+                                flash('Prompt copied!');
+                              } catch {
+                                flash('Could not copy prompt.');
+                              }
+                            }}
+                          >
+                            <Copy size={13} />
+                            <span>Copy</span>
+                          </button>
+                        </div>
+                        <pre className={styles.promptCode}>{p.content}</pre>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {schema.resources && schema.resources.length > 0 && (
+                <section className={styles.section}>
+                  <h2>Tools, Repos &amp; Links</h2>
+                  <div className={styles.resourceList}>
+                    {schema.resources.map((r, i) => {
+                      const hasUrl = Boolean(r.url && /^https?:\/\//i.test(r.url));
+                      return hasUrl ? (
+                        <a
+                          key={i}
+                          href={r.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.resourceItem}
+                        >
+                          <div className={styles.resourceMain}>
+                            <span className={styles.resourceName}>{r.name}</span>
+                            {r.type && <span className={styles.resourceType}>{r.type}</span>}
+                            {r.note && <p className={styles.resourceNote}>{r.note}</p>}
+                          </div>
+                          <ExternalLink size={14} className={styles.resourceIcon} />
+                        </a>
+                      ) : (
+                        <div key={i} className={styles.resourceItem}>
+                          <div className={styles.resourceMain}>
+                            <span className={styles.resourceName}>{r.name}</span>
+                            {r.type && <span className={styles.resourceType}>{r.type}</span>}
+                            {r.note && <p className={styles.resourceNote}>{r.note}</p>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
               {schema.actionableNextStep && (
                 <section className={styles.nextStep}>

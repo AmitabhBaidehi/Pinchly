@@ -40,12 +40,26 @@ export interface NoteSection {
   items: string[];
 }
 
+export interface NotePrompt {
+  title: string;
+  content: string;
+}
+
+export interface NoteResource {
+  name: string;
+  url: string;
+  type?: string;
+  note?: string;
+}
+
 export interface NoteSchema {
   title: string;
   category: NoteCategory;
   summary: string;
   keyTakeaways: string[];
   sections: NoteSection[];
+  prompts?: NotePrompt[];
+  resources?: NoteResource[];
   tags: string[];
   actionableNextStep?: string;
   actionableUrl?: string;
